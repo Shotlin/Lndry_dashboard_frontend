@@ -108,3 +108,39 @@ export async function updateGarmentRateAdmin(
 export async function deleteGarmentRateAdmin(vendorId: string, serviceId: string, garmentTypeId: string): Promise<void> {
   await api.delete(`/vendors/admin/${vendorId}/services/${serviceId}/garment-rates/${garmentTypeId}`)
 }
+
+// ── Excel template export / import ──
+
+export interface RatesImportResult {
+  services_updated: number
+  rates_updated: number
+  rates_added: number
+  unchanged: number
+}
+
+export interface RatesImportRowError {
+  sheet: string
+  row: number
+  message: string
+}
+
+/** Downloads the vendor's services & rates workbook (returns the file blob + suggested filename). */
+export async function downloadRatesTemplate(vendorId: string): Promise<{ blob: Blob; filename: string }> {
+  const response = await api.get(`/vendors/admin/${vendorId}/services-rates/template`, {
+    responseType: "blob",
+    timeout: 60_000,
+  })
+  const disposition = String(response.headers["content-disposition"] ?? "")
+  const match = /filename="?([^";]+)"?/i.exec(disposition)
+  return { blob: response.data as Blob, filename: match?.[1] ?? "services-rates-template.xlsx" }
+}
+
+/** Uploads a filled workbook. All-or-nothing: on validation failure the server rejects with a per-row error list. */
+export async function importRatesTemplate(vendorId: string, file: File): Promise<RatesImportResult> {
+  const form = new FormData()
+  form.append("file", file)
+  const { data } = await api.post<ApiResponse<RatesImportResult>>(`/vendors/admin/${vendorId}/services-rates/import`, form, {
+    timeout: 120_000,
+  })
+  return data.data
+}

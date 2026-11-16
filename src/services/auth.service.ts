@@ -115,8 +115,9 @@ export async function logoutAdmin(): Promise<void> {
 export async function changePassword(
   currentPassword: string,
   newPassword: string,
-): Promise<void> {
-  await api.post("/admin/auth/change-password", { currentPassword, newPassword })
+): Promise<string> {
+  const { data } = await api.post<ApiResponse<{ accessToken: string }>>("/admin/auth/change-password", { currentPassword, newPassword })
+  return data.data.accessToken
 }
 
 

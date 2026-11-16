@@ -1,7 +1,8 @@
 "use client"
 
-import { useState } from "react"
-import { Loader2, AlertCircle, Plus, ChevronDown, ChevronUp, Trash2, Pencil } from "lucide-react"
+import { useRef, useState } from "react"
+import { useQueryClient } from "@tanstack/react-query"
+import { Loader2, AlertCircle, Plus, ChevronDown, ChevronUp, Trash2, Pencil, Download, Upload, CheckCircle2 } from "lucide-react"
 import { Card, CardHeader, CardContent, CardTitle, CardDescription } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { toast } from "sonner"
@@ -38,7 +39,14 @@ import {
   useUpdateGarmentRateAdmin,
   useDeleteGarmentRateAdmin,
 } from "@/hooks/useVendorCatalogue"
-import type { VendorCatalogueService } from "@/services/vendor-catalogue.service"
+import {
+  downloadRatesTemplate,
+  importRatesTemplate,
+  type VendorCatalogueService,
+  type RatesImportResult,
+  type RatesImportRowError,
+} from "@/services/vendor-catalogue.service"
+import type { AxiosError } from "axios"
 
 const APPROVAL_STYLES: Record<string, string> = {
   APPROVED: "bg-success-bg text-success border-0",
@@ -186,6 +194,57 @@ export function VendorServicesTab({ vendorId }: { vendorId: string }) {
   const [editTarget, setEditTarget] = useState<VendorCatalogueService | null>(null)
   const [editForm, setEditForm] = useState({ name: "", price: "", min_weight_kg: "" })
 
+  const queryClient = useQueryClient()
+  const fileInputRef = useRef<HTMLInputElement>(null)
+  const [downloading, setDownloading] = useState(false)
+  const [importing, setImporting] = useState(false)
+  const [importOutcome, setImportOutcome] = useState<
+    { ok: true; result: RatesImportResult } | { ok: false; message: string; errors: RatesImportRowError[] } | null
+  >(null)
+
+  async function handleDownloadTemplate() {
+    setDownloading(true)
+    try {
+      const { blob, filename } = await downloadRatesTemplate(vendorId)
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement("a")
+      a.href = url
+      a.download = filename
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      URL.revokeObjectURL(url)
+    } catch {
+      toast.error("Couldn't download the template. Please try again.")
+    } finally {
+      setDownloading(false)
+    }
+  }
+
+  async function handleImportFile(file: File | undefined) {
+    if (fileInputRef.current) fileInputRef.current.value = ""
+    if (!file) return
+    if (!/\.xlsx$/i.test(file.name)) {
+      toast.error("Please choose the .xlsx template file")
+      return
+    }
+    setImporting(true)
+    try {
+      const result = await importRatesTemplate(vendorId, file)
+      queryClient.invalidateQueries({ queryKey: ["vendor-catalogue", vendorId] })
+      setImportOutcome({ ok: true, result })
+    } catch (e) {
+      const err = e as AxiosError<{ message?: string; errors?: RatesImportRowError[] }>
+      setImportOutcome({
+        ok: false,
+        message: err.response?.data?.message ?? "Import failed. Nothing was saved.",
+        errors: err.response?.data?.errors ?? [],
+      })
+    } finally {
+      setImporting(false)
+    }
+  }
+
   if (isLoading) {
     return (
       <Card>
@@ -260,9 +319,24 @@ export function VendorServicesTab({ vendorId }: { vendorId: string }) {
               <CardTitle>Services & Rates</CardTitle>
               <CardDescription>{data.total} service(s) in this vendor's catalogue</CardDescription>
             </div>
-            <Button onClick={() => setAddOpen(true)} size="sm" className="gap-1.5">
-              <Plus className="h-4 w-4" /> Add service
-            </Button>
+            <div className="flex items-center gap-2">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                className="hidden"
+                onChange={(e) => handleImportFile(e.target.files?.[0])}
+              />
+              <Button variant="outline" size="sm" className="gap-1.5" onClick={handleDownloadTemplate} disabled={downloading}>
+                {downloading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} Export template
+              </Button>
+              <Button variant="outline" size="sm" className="gap-1.5" onClick={() => fileInputRef.current?.click()} disabled={importing}>
+                {importing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />} Import rates
+              </Button>
+              <Button onClick={() => setAddOpen(true)} size="sm" className="gap-1.5">
+                <Plus className="h-4 w-4" /> Add service
+              </Button>
+            </div>
           </div>
         </CardHeader>
         <CardContent>
@@ -313,6 +387,40 @@ export function VendorServicesTab({ vendorId }: { vendorId: string }) {
           )}
         </CardContent>
       </Card>
+
+      {/* Import result */}
+      <Dialog open={!!importOutcome} onOpenChange={(open) => !open && setImportOutcome(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{importOutcome?.ok ? "Import complete" : "Import failed — nothing was saved"}</DialogTitle>
+          </DialogHeader>
+          {importOutcome?.ok ? (
+            <div className="space-y-2 py-2 text-sm">
+              <div className="flex items-center gap-2 text-success"><CheckCircle2 className="h-4 w-4" /> Prices are live now.</div>
+              <ul className="space-y-1 text-muted-foreground">
+                <li>{importOutcome.result.rates_updated} rate(s) updated</li>
+                <li>{importOutcome.result.rates_added} new rate(s) added</li>
+                <li>{importOutcome.result.services_updated} service(s) updated</li>
+                <li>{importOutcome.result.unchanged} row(s) unchanged</li>
+              </ul>
+            </div>
+          ) : importOutcome ? (
+            <div className="space-y-2 py-2 text-sm">
+              <p className="text-muted-foreground">{importOutcome.message} Fix these rows in Excel and import again.</p>
+              {importOutcome.errors.length > 0 && (
+                <ul className="max-h-64 space-y-1 overflow-y-auto rounded-lg border bg-muted/30 p-2 text-xs">
+                  {importOutcome.errors.map((er, i) => (
+                    <li key={i}><span className="font-semibold">{er.sheet} · row {er.row}:</span> {er.message}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ) : null}
+          <DialogFooter>
+            <Button onClick={() => setImportOutcome(null)}>Close</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Add service */}
       <Dialog open={addOpen} onOpenChange={setAddOpen}>

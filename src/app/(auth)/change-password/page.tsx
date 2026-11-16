@@ -21,13 +21,14 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import { changePassword } from "@/services/auth.service"
+import { useAuthStore } from "@/store/auth.store"
 
 const changePasswordSchema = z
   .object({
     currentPassword: z.string().min(1, "Current password is required"),
     newPassword: z
       .string()
-      .min(8, "New password must be at least 8 characters"),
+      .min(12, "New password must be at least 12 characters"),
     confirmPassword: z.string().min(1, "Please confirm your new password"),
   })
   .refine((data) => data.newPassword === data.confirmPassword, {
@@ -52,7 +53,14 @@ export default function ChangePasswordPage() {
 
   async function onSubmit(values: ChangePasswordForm) {
     try {
-      await changePassword(values.currentPassword, values.newPassword)
+      const accessToken = await changePassword(values.currentPassword, values.newPassword)
+      const user = useAuthStore.getState().user
+      if (!user) {
+        useAuthStore.getState().clearAuth()
+        router.replace("/login")
+        return
+      }
+      useAuthStore.getState().login({ ...user, force_password_change: false }, accessToken)
       toast.success("Password changed successfully")
       router.push("/dashboard")
     } catch (err: unknown) {
