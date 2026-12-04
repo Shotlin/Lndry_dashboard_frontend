@@ -374,3 +374,11 @@ export async function adminUploadVendorDocument(vendorId: string, documentType: 
 export async function adminDeleteVendorDocument(vendorId: string, documentId: string) {
   await api.delete(`/vendors/admin/${vendorId}/documents/${documentId}`)
 }
+
+export async function adminSetVendorActive(id: string, active: boolean): Promise<void> {
+  await api.put(`/vendors/admin/${id}/active`, { active })
+}
+
+export async function adminDeleteVendor(id: string): Promise<void> {
+  await api.delete(`/vendors/admin/${id}`)
+}

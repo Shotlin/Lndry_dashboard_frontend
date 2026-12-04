@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { ArrowLeft, Store, Loader2, FileText, Eye, Zap, Trash2, Upload } from "lucide-react"
 import { useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
+import { VendorAccountControl } from "@/components/vendors/VendorAccountControl"
 import { adminUploadVendorDocument, adminDeleteVendorDocument, KYC_DOCUMENT_TYPES } from "@/services/vendors.service"
 import { PageHeader } from "@/components/shared/PageHeader"
 import { Button } from "@/components/ui/button"
@@ -104,6 +105,9 @@ export default function VendorDetailPage(props: { params: Promise<{ vendorId: st
                   </Badge>
                 )}
               </div>
+              {(vendor.status === "APPROVED" || vendor.status === "SUSPENDED") && (
+                <VendorAccountControl vendorId={vendor.id} name={vendor.name} isActive={!!vendor.is_active} />
+              )}
               {vendor.status === "APPROVED" && vendor.vendor_type && (
                 <VendorTypeControl vendorId={params.vendorId} current={vendor.vendor_type} />
               )}
