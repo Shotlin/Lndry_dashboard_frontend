@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
@@ -18,6 +18,35 @@ import {
 } from "@/services/vendors.service"
 
 type Form = Record<string, string>
+
+type ApiErr = { response?: { status?: number; data?: { message?: string }; headers?: Record<string, string> }; message?: string }
+
+/** The backend's own message (e.g. "This mobile number already owns a vendor"), not axios' generic one. */
+function apiMessage(err: unknown, fallback: string): string {
+  const e = err as ApiErr
+  const status = e?.response?.status
+  if (status === 429) return "Too many requests right now. Please wait a few seconds and try again."
+  return e?.response?.data?.message || (status ? `${fallback} (error ${status})` : e?.message) || fallback
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
+/**
+ * Retries a call that was rejected with HTTP 429. A rate-limit rejection happens before the
+ * request reaches the handler, so repeating it can never create a duplicate record.
+ */
+async function retryOn429<T>(fn: () => Promise<T>, attempts = 3): Promise<T> {
+  for (let i = 0; ; i++) {
+    try {
+      return await fn()
+    } catch (err) {
+      const e = err as ApiErr
+      if (e?.response?.status !== 429 || i >= attempts - 1) throw err
+      const retryAfter = Number(e.response?.headers?.["retry-after"])
+      await sleep((Number.isFinite(retryAfter) && retryAfter > 0 ? Math.min(retryAfter, 10) : 2 * (i + 1)) * 1000)
+    }
+  }
+}
 
 const EMPTY: Form = {
   name: "", owner_name: "", phone: "", email: "", description: "",
@@ -44,9 +73,29 @@ export default function NewVendorPage() {
   const [form, setForm] = useState<Form>(EMPTY)
   const [files, setFiles] = useState<Record<string, File | undefined>>({})
   const set = (k: string, v: string) => setForm((f) => ({ ...f, [k]: v }))
+  const submitting = useRef(false)
 
   const create = useMutation({
     mutationFn: async () => {
+      if (submitting.current) throw new Error("Already creating this vendor, please wait.")
+      submitting.current = true
+      try {
+        return await submit()
+      } finally {
+        submitting.current = false
+      }
+    },
+    onSuccess: ({ vendor, failed }) => {
+      queryClient.invalidateQueries({ queryKey: ["vendors"] })
+      if (failed.length) toast.warning(`Vendor created, but these documents failed to upload: ${failed.join(", ")}. Add them from the KYC tab.`)
+      else toast.success("Vendor created. The owner can now sign in with their mobile number.")
+      router.push(`/vendors/${vendor.id}`)
+    },
+    onError: (error: unknown) => toast.error(apiMessage(error, "Could not create the vendor")),
+  })
+
+  async function submit() {
+    {
       const lat = Number(form.lat)
       const lng = Number(form.lng)
       const optional = (k: string) => (form[k].trim() ? form[k].trim() : undefined)
@@ -72,27 +121,20 @@ export default function NewVendorPage() {
         service_radius_km: form.service_radius_km ? Number(form.service_radius_km) : undefined,
         daily_capacity: form.daily_capacity ? Number(form.daily_capacity) : undefined,
       }
-      const vendor = await adminCreateVendor(payload)
+      const vendor = await retryOn429(() => adminCreateVendor(payload))
       // The vendor exists now; a failed document must not hide that, so report per file.
       const failed: string[] = []
       for (const [type, file] of Object.entries(files)) {
         if (!file) continue
         try {
-          await adminUploadVendorDocument(vendor.id, type, file)
+          await retryOn429(() => adminUploadVendorDocument(vendor.id, type, file))
         } catch {
           failed.push(KYC_DOCUMENT_TYPES.find((d) => d.value === type)?.label ?? type)
         }
       }
       return { vendor, failed }
-    },
-    onSuccess: ({ vendor, failed }) => {
-      queryClient.invalidateQueries({ queryKey: ["vendors"] })
-      if (failed.length) toast.warning(`Vendor created, but these documents failed to upload: ${failed.join(", ")}. Add them from the KYC tab.`)
-      else toast.success("Vendor created. The owner can now sign in with their mobile number.")
-      router.push(`/vendors/${vendor.id}`)
-    },
-    onError: (error: Error) => toast.error(error.message || "Could not create the vendor"),
-  })
+    }
+  }
 
   const missing = !form.name.trim() || !form.owner_name.trim() || !form.phone.trim() || !form.address_line1.trim() ||
     !form.city.trim() || !form.state.trim() || !form.pincode.trim() || form.lat === "" || form.lng === "" ||
