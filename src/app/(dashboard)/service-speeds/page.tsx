@@ -14,7 +14,7 @@ import { useServiceSpeeds, useUpdateServiceSpeed } from "@/hooks/useServiceSpeed
 import { usePermissions } from "@/hooks/usePermissions"
 import type { ServiceSpeed } from "@/types/service-speed.types"
 
-const pct = (bps: number) => (bps === 0 ? "Normal price" : `+${bps / 100}%`)
+const money = (paise: number) => (paise === 0 ? "Free" : `₹${paise / 100}`)
 
 function Content() {
   const [dialogOpen, setDialogOpen] = useState(false)
@@ -27,12 +27,12 @@ function Content() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Service Speeds"
-        subtitle="Express options like Premium Express or Super Express. Add one here and it appears in every vendor's app and in the customer app. Vendors can switch each one off or set their own percentage."
+        title="Express Types"
+        subtitle="Express options like Premium Express or Super Express, each a flat fee. Add one here and it appears in the customer's checkout and in every vendor's app. Vendors can switch each one off or set their own amount."
       >
         {canManage && (
           <Button size="sm" onClick={() => { setEditing(null); setDialogOpen(true) }}>
-            <Plus className="h-4 w-4 mr-1.5" /> New Service Speed
+            <Plus className="h-4 w-4 mr-1.5" /> New Express Type
           </Button>
         )}
       </PageHeader>
@@ -42,20 +42,19 @@ function Content() {
           <TableHeader>
             <TableRow>
               <TableHead>Name</TableHead>
-              <TableHead>Extra charge</TableHead>
+              <TableHead>Fee</TableHead>
               <TableHead className="hidden md:table-cell">Delivery time</TableHead>
-              <TableHead className="hidden md:table-cell">Applies to</TableHead>
-              <TableHead>Active</TableHead>
+                            <TableHead>Active</TableHead>
               <TableHead className="w-10" />
             </TableRow>
           </TableHeader>
           <TableBody>
             {isLoading ? (
-              <TableRow><TableCell colSpan={6}><div className="h-4 w-40 bg-muted animate-pulse rounded" /></TableCell></TableRow>
+              <TableRow><TableCell colSpan={5}><div className="h-4 w-40 bg-muted animate-pulse rounded" /></TableCell></TableRow>
             ) : !speeds || speeds.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6}>
-                  <EmptyState icon={<Zap className="h-6 w-6 text-muted-foreground" />} title="No service speeds yet" description='Create one like "Premium Express" at +60%' />
+                <TableCell colSpan={5}>
+                  <EmptyState icon={<Zap className="h-6 w-6 text-muted-foreground" />} title="No express types yet" description='Create one like "Super Express" at ₹120' />
                 </TableCell>
               </TableRow>
             ) : (
@@ -65,12 +64,9 @@ function Content() {
                     <div className="font-medium">{s.name} {s.isDefault && <Badge variant="outline" className="ml-1">Default</Badge>}</div>
                     {s.description && <div className="text-xs text-muted-foreground">{s.description}</div>}
                   </TableCell>
-                  <TableCell>{pct(s.surchargeBps)}</TableCell>
+                  <TableCell>{money(s.feePaise)}</TableCell>
                   <TableCell className="hidden md:table-cell text-sm text-muted-foreground">
                     {s.turnaroundHours ? (s.turnaroundHours % 24 === 0 ? `${s.turnaroundHours / 24} day(s)` : `${s.turnaroundHours} hours`) : "—"}
-                  </TableCell>
-                  <TableCell className="hidden md:table-cell text-sm text-muted-foreground">
-                    {[s.appliesToPiece && "Pieces", s.appliesToWeight && "Per kg"].filter(Boolean).join(" + ") || "—"}
                   </TableCell>
                   <TableCell>
                     <Switch

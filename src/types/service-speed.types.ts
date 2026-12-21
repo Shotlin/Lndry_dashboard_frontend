@@ -1,10 +1,10 @@
-/** Service speed (Regular, Premium Express, Super Express…) — camelCase from the backend */
+/** Express type (Premium Express, Super Express…) — camelCase from the backend */
 export interface ServiceSpeed {
   id: string
   name: string
   description: string | null
-  /** Basis points over the normal price: 6000 = +60% */
-  surchargeBps: number
+  /** Flat fee in paise: 12000 = ₹120 */
+  feePaise: number
   turnaroundHours: number | null
   appliesToPiece: boolean
   appliesToWeight: boolean
@@ -16,7 +16,7 @@ export interface ServiceSpeed {
 export interface ServiceSpeedPayload {
   name?: string
   description?: string | null
-  surchargeBps?: number
+  feePaise?: number
   turnaroundHours?: number | null
   appliesToPiece?: boolean
   appliesToWeight?: boolean

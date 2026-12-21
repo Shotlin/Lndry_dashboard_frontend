@@ -105,7 +105,7 @@ const NAV_SECTIONS: Array<{ section: string; items: NavItem[] }> = [
       { id: "coupons", label: "Coupons", href: "/coupons", icon: "Ticket" },
       { id: "firstTimeOffers", label: "First-Time Offers", href: "/first-time-offers", icon: "Gift" },
       { id: "cartMilestones", label: "Cart Milestones", href: "/cart-milestones", icon: "TrendingUp" },
-      { id: "serviceSpeeds", label: "Service Speeds", href: "/service-speeds", icon: "Zap" },
+      { id: "serviceSpeeds", label: "Express Types", href: "/service-speeds", icon: "Zap" },
       { id: "reconciliationProblemTypes", label: "Re-evaluation Problems", href: "/reconciliation-problem-types", icon: "FileWarning" },
       { id: "referralPrograms", label: "Referral Programs", href: "/referral-programs", icon: "UserPlus" },
       { id: "referrals", label: "Referrals", href: "/referrals", icon: "Share2" },

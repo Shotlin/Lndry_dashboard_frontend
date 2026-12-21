@@ -923,10 +923,12 @@ function ExpressPickupFeeSection({
         <CardDescription>
           Flat surcharge when a customer opts into 60-min express pickup, on
           top of the standard 48-hour delivery. Only vendors with express
-          pickup turned on (per-vendor, in their profile) offer it.
+          pickup turned on (per-vendor, in their profile) offer it. This is
+          the fee for the basic option; named types with their own amounts
+          (Premium Express, Super Express…) are managed under Express Types.
         </CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="space-y-4">
         <NumberField
           id="express-pickup-fee"
           label="Fee amount"
@@ -934,6 +936,12 @@ function ExpressPickupFeeSection({
           value={feePaise / 100}
           onChange={(v) => onFeePaiseChange(v == null ? null : Math.round(v * 100))}
         />
+        <a
+          href="/service-speeds"
+          className="inline-flex items-center rounded-md border px-3 py-2 text-sm font-medium hover:bg-muted"
+        >
+          Manage express types (add Super Express, set amounts) →
+        </a>
       </CardContent>
     </Card>
   )

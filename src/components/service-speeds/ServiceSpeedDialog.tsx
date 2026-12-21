@@ -18,7 +18,7 @@ interface Props {
 const INITIAL = {
   name: "",
   description: "",
-  percent: "60",
+  fee: "59",
   hours: "",
   appliesToPiece: true,
   appliesToWeight: true,
@@ -38,7 +38,7 @@ export function ServiceSpeedDialog({ open, onClose, speed }: Props) {
       setForm({
         name: speed.name,
         description: speed.description ?? "",
-        percent: String(speed.surchargeBps / 100),
+        fee: String(speed.feePaise / 100),
         hours: speed.turnaroundHours ? String(speed.turnaroundHours) : "",
         appliesToPiece: speed.appliesToPiece,
         appliesToWeight: speed.appliesToWeight,
@@ -55,7 +55,7 @@ export function ServiceSpeedDialog({ open, onClose, speed }: Props) {
     const payload = {
       name: form.name.trim(),
       description: form.description.trim() || null,
-      surchargeBps: Math.round((parseFloat(form.percent) || 0) * 100),
+      feePaise: Math.round((parseFloat(form.fee) || 0) * 100),
       turnaroundHours: form.hours ? parseInt(form.hours) : null,
       appliesToPiece: form.appliesToPiece,
       appliesToWeight: form.appliesToWeight,
@@ -92,9 +92,9 @@ export function ServiceSpeedDialog({ open, onClose, speed }: Props) {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label htmlFor="ss-pct">Extra charge (%)</Label>
-              <Input id="ss-pct" type="number" min={0} max={500} step="0.5" value={form.percent} disabled={locked}
-                onChange={(e) => setForm({ ...form, percent: e.target.value })} />
+              <Label htmlFor="ss-pct">Fee (₹)</Label>
+              <Input id="ss-pct" type="number" min={0} step="1" value={form.fee} disabled={locked}
+                onChange={(e) => setForm({ ...form, fee: e.target.value })} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="ss-hours">Delivery time (hours)</Label>
@@ -103,20 +103,8 @@ export function ServiceSpeedDialog({ open, onClose, speed }: Props) {
             </div>
           </div>
           <p className="text-xs text-muted-foreground">
-            This is the default. Each vendor can switch it off or set their own percentage from the Vendor App.
+            Flat amount the customer pays when they pick this at checkout. This is the default: each vendor can switch it off or set their own amount from the Vendor App.
           </p>
-          {!locked && (
-            <div className="space-y-2">
-              <div className="flex items-center gap-3">
-                <Switch checked={form.appliesToPiece} onCheckedChange={(v) => setForm({ ...form, appliesToPiece: v })} />
-                <Label>Applies to per-piece items</Label>
-              </div>
-              <div className="flex items-center gap-3">
-                <Switch checked={form.appliesToWeight} onCheckedChange={(v) => setForm({ ...form, appliesToWeight: v })} />
-                <Label>Applies to per-kg services</Label>
-              </div>
-            </div>
-          )}
           <div className="space-y-1.5">
             <Label htmlFor="ss-sort">Display order</Label>
             <Input id="ss-sort" type="number" value={form.sortOrder}
