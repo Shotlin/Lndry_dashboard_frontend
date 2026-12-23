@@ -28,7 +28,9 @@ export type ServicesDraft = Record<string, {
 
 const rupees = (paise: number) => (paise / 100).toFixed(2)
 const toPaise = (value: string) => Math.round(Number(value) * 100)
-const badPrice = (value: string | undefined) => value !== undefined && !(Number(value) > 0)
+/** The price that would be saved (the typed one, else the default) must be above 0. */
+const badPrice = (typed: string | undefined, defaultPaise: number) => !(typed !== undefined ? Number(typed) > 0 : defaultPaise > 0)
+const shown = (paise: number) => (paise > 0 ? rupees(paise) : "")
 
 export function useDefaultCatalogue() {
   return useQuery({ queryKey: ["default-catalogue"], queryFn: getDefaultCatalogue, staleTime: 60_000 })
@@ -39,7 +41,8 @@ export function invalidServices(categories: DefaultCategory[], draft: ServicesDr
   return categories
     .filter((c) => {
       const d = draft[c.id]
-      return d?.selected && (badPrice(d.price) || c.garments.some((g) => d.garments?.[g.id]?.offered !== false && badPrice(d.garments?.[g.id]?.rate)))
+      // A base price left empty by default is allowed; a typed one must be above 0.
+      return d?.selected && ((d.price !== undefined && badPrice(d.price, c.price_paise)) || c.garments.some((g) => d.garments?.[g.id]?.offered !== false && badPrice(d.garments?.[g.id]?.rate, g.rate_paise)))
     })
     .map((c) => c.name)
 }
@@ -159,7 +162,7 @@ export function DefaultServicesPicker({ draft, onChange }: { draft: ServicesDraf
               </button>
               <label className="flex items-center gap-1.5">
                 <span className="text-xs text-muted-foreground">Base ₹</span>
-                <Input type="number" min={0} step="0.01" className="h-8 w-24" value={d?.price ?? (c.price_paise ? rupees(c.price_paise) : "")} onChange={(e) => patch(c.id, { price: e.target.value })} />
+                <Input type="number" min={0} step="0.01" className="h-8 w-24" value={d?.price ?? shown(c.price_paise)} onChange={(e) => patch(c.id, { price: e.target.value })} />
               </label>
             </div>
             {open && (
@@ -173,7 +176,7 @@ export function DefaultServicesPicker({ draft, onChange }: { draft: ServicesDraf
                       <span className="flex items-center gap-2">
                         <span className="text-muted-foreground">₹</span>
                         <Input type="number" min={0} step="0.01" className="h-8 w-24" aria-label={`${g.name} price`} disabled={!offered}
-                          value={edit?.rate ?? rupees(g.rate_paise)} onChange={(e) => patchGarment(c.id, g.id, { rate: e.target.value })} />
+                          placeholder="Price" value={edit?.rate ?? shown(g.rate_paise)} onChange={(e) => patchGarment(c.id, g.id, { rate: e.target.value })} />
                         <Switch checked={offered} onCheckedChange={(v) => patchGarment(c.id, g.id, { offered: v })} aria-label={`Offer ${g.name}`} />
                       </span>
                     </div>

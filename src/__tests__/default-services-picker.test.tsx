@@ -42,6 +42,13 @@ describe("default services picker", () => {
     expect(svc.bulkGarmentRatesAdmin).toHaveBeenCalledWith("v1", "s1", [{ garment_type_id: "g1", rate_paise: 7500, is_available: true }])
   })
 
+  it("blocks an item that has no default price until it is priced or switched off", () => {
+    const cats = [{ ...catalogue[0], garments: [{ id: "g3", name: "Cape", unit: "piece", rate_paise: 0 }] }]
+    expect(invalidServices(cats, { c1: { selected: true } })).toEqual(["Men"])
+    expect(invalidServices(cats, { c1: { selected: true, garments: { g3: { rate: "50" } } } })).toEqual([])
+    expect(invalidServices(cats, { c1: { selected: true, garments: { g3: { offered: false } } } })).toEqual([])
+  })
+
   it("adds nothing when no service is switched on", async () => {
     vi.mocked(svc.createVendorServiceAdmin).mockClear()
     await addSelectedServices("v1", catalogue, {})
