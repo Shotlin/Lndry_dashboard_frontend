@@ -47,6 +47,7 @@ import {
   type RatesImportRowError,
 } from "@/services/vendor-catalogue.service"
 import type { AxiosError } from "axios"
+import { DefaultServicesPicker, addSelectedServices, invalidServices, useDefaultCatalogue, type ServicesDraft } from "./DefaultServicesPicker"
 
 const APPROVAL_STYLES: Record<string, string> = {
   APPROVED: "bg-success-bg text-success border-0",
@@ -195,6 +196,9 @@ export function VendorServicesTab({ vendorId }: { vendorId: string }) {
   const [editForm, setEditForm] = useState({ name: "", price: "", min_weight_kg: "" })
 
   const queryClient = useQueryClient()
+  const { data: defaults = [] } = useDefaultCatalogue()
+  const [draft, setDraft] = useState<ServicesDraft>({})
+  const [addingDefaults, setAddingDefaults] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [downloading, setDownloading] = useState(false)
   const [importing, setImporting] = useState(false)
@@ -282,6 +286,18 @@ export function VendorServicesTab({ vendorId }: { vendorId: string }) {
     )
   }
 
+  async function addDefaults() {
+    setAddingDefaults(true)
+    const failed = await addSelectedServices(vendorId, defaults, draft)
+    queryClient.invalidateQueries({ queryKey: ["vendor-catalogue", vendorId] })
+    setAddingDefaults(false)
+    if (failed.length) toast.error(`Could not add: ${failed.join(", ")}`)
+    else {
+      toast.success("Services added")
+      setDraft({})
+    }
+  }
+
   function openEditService(svc: VendorCatalogueService) {
     setEditTarget(svc)
     setEditForm({
@@ -341,7 +357,15 @@ export function VendorServicesTab({ vendorId }: { vendorId: string }) {
         </CardHeader>
         <CardContent>
           {data.services.length === 0 ? (
-            <p className="text-sm text-muted-foreground py-8 text-center">No services added yet.</p>
+            <div className="space-y-3">
+              <p className="text-sm text-muted-foreground">No services added yet. Switch on what this vendor offers; default prices are filled in.</p>
+              <DefaultServicesPicker draft={draft} onChange={setDraft} />
+              <div className="flex justify-end">
+                <Button size="sm" disabled={addingDefaults || !Object.values(draft).some((d) => d.selected) || invalidServices(defaults, draft).length > 0} onClick={addDefaults}>
+                  {addingDefaults && <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />} Add selected services
+                </Button>
+              </div>
+            </div>
           ) : (
             <div className="space-y-2">
               {data.services.map((svc) => {
@@ -429,7 +453,10 @@ export function VendorServicesTab({ vendorId }: { vendorId: string }) {
           <div className="space-y-3 py-2">
             <div className="space-y-1">
               <Label>Category</Label>
-              <Select value={addForm.category_id} onValueChange={(v) => setAddForm((f) => ({ ...f, category_id: v }))}>
+              <Select value={addForm.category_id} onValueChange={(v) => {
+                const preset = defaults.find((c) => c.id === v)?.price_paise
+                setAddForm({ category_id: v, price: preset ? (preset / 100).toFixed(2) : "" })
+              }}>
                 <SelectTrigger><SelectValue placeholder="Choose a category" /></SelectTrigger>
                 <SelectContent>
                   {categories?.map((c) => (
@@ -442,7 +469,7 @@ export function VendorServicesTab({ vendorId }: { vendorId: string }) {
               <Label>Base price (₹, optional)</Label>
               <Input type="number" value={addForm.price} onChange={(e) => setAddForm((f) => ({ ...f, price: e.target.value }))} placeholder="e.g. 50" />
             </div>
-            <p className="text-xs text-muted-foreground">Garment-level rates can be added once the service is created.</p>
+            <p className="text-xs text-muted-foreground">All items are added with their default prices; you can change them after.</p>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setAddOpen(false)}>Cancel</Button>

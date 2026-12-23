@@ -144,3 +144,44 @@ export async function importRatesTemplate(vendorId: string, file: File): Promise
   })
   return data.data
 }
+
+// ── Default price list (new vendor onboarding) ──
+
+export interface DefaultCategory {
+  id: string
+  name: string
+  price_paise: number
+  garments: { id: string; name: string; unit: string; rate_paise: number }[]
+}
+
+export interface SheetCategory {
+  category_id: string
+  selected: boolean
+  price_paise: number
+  garments: { id: string; rate_paise: number; offered: boolean }[]
+}
+
+export async function getDefaultCatalogue(): Promise<DefaultCategory[]> {
+  const { data } = await api.get<ApiResponse<DefaultCategory[]>>("/vendors/admin/default-catalogue")
+  return data.data || []
+}
+
+export async function downloadDefaultPriceSheet(): Promise<Blob> {
+  const response = await api.get("/vendors/admin/default-catalogue/template", { responseType: "blob", timeout: 60_000 })
+  return response.data as Blob
+}
+
+export async function parseDefaultPriceSheet(file: File): Promise<SheetCategory[]> {
+  const form = new FormData()
+  form.append("file", file)
+  const { data } = await api.post<ApiResponse<SheetCategory[]>>("/vendors/admin/default-catalogue/parse", form, { timeout: 120_000 })
+  return data.data
+}
+
+export async function bulkGarmentRatesAdmin(
+  vendorId: string,
+  serviceId: string,
+  garment_rates: { garment_type_id: string; rate_paise: number; is_available: boolean }[]
+): Promise<void> {
+  await api.post(`/vendors/admin/${vendorId}/services/${serviceId}/garment-rates/bulk`, { garment_rates })
+}

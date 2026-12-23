@@ -46,6 +46,7 @@ export interface Vendor {
   today_orders_count?: number
   acceptance_rate?: number
   express_pickup_available?: boolean
+  can_add_garments?: boolean
   vendor_type?: VendorType
   offering?: VendorOffering
   pos_onboarding_status?: PosOnboardingStatus
@@ -225,6 +226,11 @@ export async function adminSetDailyCapacity(id: string, maxOrdersPerDay: number)
   const { data } = await api.put<ApiResponse<{ daily_limit: number }>>(`/vendors/admin/${id}/capacity`, {
     max_orders_per_day: maxOrdersPerDay,
   })
+  return data.data
+}
+
+export async function adminSetCanAddGarments(id: string, allowed: boolean): Promise<{ can_add_garments: boolean }> {
+  const { data } = await api.put<ApiResponse<{ can_add_garments: boolean }>>(`/vendors/admin/${id}/add-garments`, { allowed })
   return data.data
 }
 

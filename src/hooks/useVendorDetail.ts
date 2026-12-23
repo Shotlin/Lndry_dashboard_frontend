@@ -5,6 +5,7 @@ import { toast } from "sonner"
 import {
   getVendorDetails,
   adminSetExpressPickup,
+  adminSetCanAddGarments,
   adminSetVendorType,
   adminSetVendorOffering,
   adminSetGoogleBusiness,
@@ -19,6 +20,20 @@ export function useVendorDetails(id: string | null) {
     queryFn: () => getVendorDetails(id!),
     enabled: !!id,
     staleTime: 30_000,
+  })
+}
+
+export function useSetCanAddGarments(vendorId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (allowed: boolean) => adminSetCanAddGarments(vendorId, allowed),
+    onSuccess: (res) => {
+      toast.success(res.can_add_garments ? "Vendor can now add items" : "Adding items turned off")
+      queryClient.invalidateQueries({ queryKey: ["vendors", "detail", vendorId] })
+    },
+    onError: (error: Error) => {
+      toast.error(error.message || "Failed to update permission")
+    },
   })
 }
 

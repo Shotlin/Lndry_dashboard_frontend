@@ -13,7 +13,7 @@ import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
 import { Card, CardHeader, CardContent, CardTitle, CardDescription } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { useVendorDetails, useSetExpressPickup } from "@/hooks/useVendorDetail"
+import { useVendorDetails, useSetExpressPickup, useSetCanAddGarments } from "@/hooks/useVendorDetail"
 import { DocumentPreviewDialog } from "@/components/shared/DocumentPreviewDialog"
 import { VendorCapacityTab } from "@/components/vendors/VendorCapacityTab"
 import { VendorEmployeesTab } from "@/components/vendors/VendorEmployeesTab"
@@ -35,6 +35,7 @@ export default function VendorDetailPage(props: { params: Promise<{ vendorId: st
   const [activeTab, setActiveTab] = useState("details")
   const { data: vendor, isLoading, isError } = useVendorDetails(params.vendorId)
   const setExpressPickup = useSetExpressPickup(params.vendorId)
+  const setCanAddGarments = useSetCanAddGarments(params.vendorId)
   const [previewDocId, setPreviewDocId] = useState<string | null>(null)
   const queryClient = useQueryClient()
   const [docType, setDocType] = useState<string>(KYC_DOCUMENT_TYPES[0].value)
@@ -128,6 +129,17 @@ export default function VendorDetailPage(props: { params: Promise<{ vendorId: st
                     checked={!!vendor.express_pickup_available}
                     disabled={setExpressPickup.isPending}
                     onCheckedChange={(checked) => setExpressPickup.mutate(checked)}
+                  />
+                </div>
+              )}
+              {vendor.status === "APPROVED" && (
+                <div className="flex items-center gap-2 rounded-full border px-3 py-1.5" title="Lets this vendor add their own items and prices">
+                  <span className="text-xs font-semibold text-foreground">Vendor can add items</span>
+                  <Switch
+                    aria-label="Vendor can add items"
+                    checked={!!vendor.can_add_garments}
+                    disabled={setCanAddGarments.isPending}
+                    onCheckedChange={(checked) => setCanAddGarments.mutate(checked)}
                   />
                 </div>
               )}

@@ -16,6 +16,8 @@ import {
   KYC_DOCUMENT_TYPES,
   type AdminCreateVendorInput,
 } from "@/services/vendors.service"
+import { retryOn429 } from "@/lib/retry-on-429"
+import { DefaultServicesPicker, addSelectedServices, invalidServices, useDefaultCatalogue, type ServicesDraft } from "@/components/vendors/DefaultServicesPicker"
 
 type Form = Record<string, string>
 
@@ -27,25 +29,6 @@ function apiMessage(err: unknown, fallback: string): string {
   const status = e?.response?.status
   if (status === 429) return "Too many requests right now. Please wait a few seconds and try again."
   return e?.response?.data?.message || (status ? `${fallback} (error ${status})` : e?.message) || fallback
-}
-
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
-
-/**
- * Retries a call that was rejected with HTTP 429. A rate-limit rejection happens before the
- * request reaches the handler, so repeating it can never create a duplicate record.
- */
-async function retryOn429<T>(fn: () => Promise<T>, attempts = 3): Promise<T> {
-  for (let i = 0; ; i++) {
-    try {
-      return await fn()
-    } catch (err) {
-      const e = err as ApiErr
-      if (e?.response?.status !== 429 || i >= attempts - 1) throw err
-      const retryAfter = Number(e.response?.headers?.["retry-after"])
-      await sleep((Number.isFinite(retryAfter) && retryAfter > 0 ? Math.min(retryAfter, 10) : 2 * (i + 1)) * 1000)
-    }
-  }
 }
 
 const EMPTY: Form = {
@@ -74,6 +57,9 @@ export default function NewVendorPage() {
   const [files, setFiles] = useState<Record<string, File | undefined>>({})
   const set = (k: string, v: string) => setForm((f) => ({ ...f, [k]: v }))
   const submitting = useRef(false)
+  const [services, setServices] = useState<ServicesDraft>({})
+  const { data: catalogue = [] } = useDefaultCatalogue()
+  const unpriced = invalidServices(catalogue, services)
 
   const create = useMutation({
     mutationFn: async () => {
@@ -85,9 +71,10 @@ export default function NewVendorPage() {
         submitting.current = false
       }
     },
-    onSuccess: ({ vendor, failed }) => {
+    onSuccess: ({ vendor, failed, failedServices }) => {
       queryClient.invalidateQueries({ queryKey: ["vendors"] })
-      if (failed.length) toast.warning(`Vendor created, but these documents failed to upload: ${failed.join(", ")}. Add them from the KYC tab.`)
+      if (failedServices.length) toast.warning(`Vendor created, but these services could not be saved: ${failedServices.join(", ")}. Check the Services & Rates tab.`)
+      else if (failed.length) toast.warning(`Vendor created, but these documents failed to upload: ${failed.join(", ")}. Add them from the KYC tab.`)
       else toast.success("Vendor created. The owner can now sign in with their mobile number.")
       router.push(`/vendors/${vendor.id}`)
     },
@@ -132,7 +119,8 @@ export default function NewVendorPage() {
           failed.push(KYC_DOCUMENT_TYPES.find((d) => d.value === type)?.label ?? type)
         }
       }
-      return { vendor, failed }
+      const failedServices = await addSelectedServices(vendor.id, catalogue, services)
+      return { vendor, failed, failedServices }
     }
   }
 
@@ -188,6 +176,16 @@ export default function NewVendorPage() {
 
       <Card>
         <CardHeader>
+          <CardTitle>Services & prices (optional)</CardTitle>
+          <CardDescription>Switch on the services this vendor offers. Default prices are already filled in; change any of them.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <DefaultServicesPicker draft={services} onChange={setServices} />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
           <CardTitle>Documents</CardTitle>
           <CardDescription>Attach what the vendor sent on WhatsApp. Documents you upload are marked verified.</CardDescription>
         </CardHeader>
@@ -212,12 +210,12 @@ export default function NewVendorPage() {
 
       <div className="flex justify-end gap-2 pb-8">
         <Button variant="outline" onClick={() => router.back()} disabled={create.isPending}>Cancel</Button>
-        <Button onClick={() => create.mutate()} disabled={missing || create.isPending}>
+        <Button onClick={() => create.mutate()} disabled={missing || unpriced.length > 0 || create.isPending}>
           {create.isPending && <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />}
           Create vendor
         </Button>
       </div>
-      <p className="text-xs text-muted-foreground -mt-6">After creating, add services and prices from the vendor&apos;s &ldquo;Services &amp; Rates&rdquo; tab.</p>
+      {unpriced.length > 0 && <p className="text-sm text-danger -mt-6">Enter a price above 0 in: {unpriced.join(", ")}</p>}
     </div>
   )
 }
