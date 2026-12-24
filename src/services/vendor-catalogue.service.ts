@@ -185,3 +185,26 @@ export async function bulkGarmentRatesAdmin(
 ): Promise<void> {
   await api.post(`/vendors/admin/${vendorId}/services/${serviceId}/garment-rates/bulk`, { garment_rates })
 }
+
+// ── Items vendors added themselves ──
+
+export interface VendorItem {
+  id: string
+  name: string
+  unit: string
+  is_active: boolean
+  created_at: string
+  image_url: string | null
+  category_name: string | null
+  vendor_name: string
+  rate_paise: number | null
+}
+
+export async function getVendorItems(): Promise<VendorItem[]> {
+  const { data } = await api.get<ApiResponse<VendorItem[]>>("/vendors/admin/vendor-items")
+  return data.data || []
+}
+
+export async function updateVendorItem(id: string, body: { name?: string; is_active?: boolean }): Promise<void> {
+  await api.patch(`/vendors/admin/vendor-items/${id}`, body)
+}

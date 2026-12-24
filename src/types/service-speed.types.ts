@@ -3,9 +3,13 @@ export interface ServiceSpeed {
   id: string
   name: string
   description: string | null
-  /** Flat fee in paise: 12000 = ₹120 */
+  feeType: "FLAT" | "PERCENT"
+  /** Flat fee in paise: 12000 = ₹120 (0 for a percentage) */
   feePaise: number
+  /** Share of the express items: 6000 = 60% (0 for a flat fee) */
+  percentBps: number
   turnaroundHours: number | null
+  shoeTurnaroundHours: number | null
   appliesToPiece: boolean
   appliesToWeight: boolean
   isDefault: boolean
@@ -16,8 +20,11 @@ export interface ServiceSpeed {
 export interface ServiceSpeedPayload {
   name?: string
   description?: string | null
+  feeType?: "FLAT" | "PERCENT"
   feePaise?: number
+  percentBps?: number
   turnaroundHours?: number | null
+  shoeTurnaroundHours?: number | null
   appliesToPiece?: boolean
   appliesToWeight?: boolean
   isActive?: boolean

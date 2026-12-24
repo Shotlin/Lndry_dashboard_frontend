@@ -7,6 +7,7 @@ import { toast } from "sonner"
 import { EmptyState } from "@/components/shared/EmptyState"
 import { ImageUpload } from "@/components/shared/ImageUpload"
 import { PageHeader } from "@/components/shared/PageHeader"
+import { VendorAddedItems } from "@/components/vendors/VendorAddedItems"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -818,6 +819,8 @@ export default function LaundryCategoriesPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <VendorAddedItems />
     </div>
   )
 }

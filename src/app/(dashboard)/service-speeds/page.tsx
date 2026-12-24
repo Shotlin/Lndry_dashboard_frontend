@@ -14,7 +14,9 @@ import { useServiceSpeeds, useUpdateServiceSpeed } from "@/hooks/useServiceSpeed
 import { usePermissions } from "@/hooks/usePermissions"
 import type { ServiceSpeed } from "@/types/service-speed.types"
 
-const money = (paise: number) => (paise === 0 ? "Free" : `₹${paise / 100}`)
+const price = (s: ServiceSpeed) =>
+  s.feeType === "PERCENT" ? `+${s.percentBps / 100}% of express items` : s.feePaise === 0 ? "Free" : `₹${s.feePaise / 100} per group`
+const time = (hours: number | null) => (hours ? (hours % 24 === 0 && hours >= 48 ? `${hours / 24} days` : `${hours} h`) : "—")
 
 function Content() {
   const [dialogOpen, setDialogOpen] = useState(false)
@@ -28,7 +30,7 @@ function Content() {
     <div className="space-y-6">
       <PageHeader
         title="Express Types"
-        subtitle="Express options like Premium Express or Super Express, each a flat fee. Add one here and it appears in the customer's checkout and in every vendor's app. Vendors can switch each one off or set their own amount."
+        subtitle="Express options like Premium Express or Super Express, charged as a percentage or a flat fee. Add one here and it appears in the customer's checkout and in every vendor's app. Vendors can switch each one off or set their own price."
       >
         {canManage && (
           <Button size="sm" onClick={() => { setEditing(null); setDialogOpen(true) }}>
@@ -64,9 +66,9 @@ function Content() {
                     <div className="font-medium">{s.name} {s.isDefault && <Badge variant="outline" className="ml-1">Default</Badge>}</div>
                     {s.description && <div className="text-xs text-muted-foreground">{s.description}</div>}
                   </TableCell>
-                  <TableCell>{money(s.feePaise)}</TableCell>
+                  <TableCell>{price(s)}</TableCell>
                   <TableCell className="hidden md:table-cell text-sm text-muted-foreground">
-                    {s.turnaroundHours ? (s.turnaroundHours % 24 === 0 ? `${s.turnaroundHours / 24} day(s)` : `${s.turnaroundHours} hours`) : "—"}
+                    Clothes {time(s.turnaroundHours)} · Shoes {time(s.shoeTurnaroundHours)}
                   </TableCell>
                   <TableCell>
                     <Switch
