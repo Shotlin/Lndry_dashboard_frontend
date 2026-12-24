@@ -10,6 +10,8 @@ export interface ServiceSpeed {
   percentBps: number
   turnaroundHours: number | null
   shoeTurnaroundHours: number | null
+  turnaroundMinHours: number | null
+  shoeTurnaroundMinHours: number | null
   appliesToPiece: boolean
   appliesToWeight: boolean
   isDefault: boolean
@@ -25,6 +27,8 @@ export interface ServiceSpeedPayload {
   percentBps?: number
   turnaroundHours?: number | null
   shoeTurnaroundHours?: number | null
+  turnaroundMinHours?: number | null
+  shoeTurnaroundMinHours?: number | null
   appliesToPiece?: boolean
   appliesToWeight?: boolean
   isActive?: boolean

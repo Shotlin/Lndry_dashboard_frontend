@@ -16,7 +16,12 @@ import type { ServiceSpeed } from "@/types/service-speed.types"
 
 const price = (s: ServiceSpeed) =>
   s.feeType === "PERCENT" ? `+${s.percentBps / 100}% of express items` : s.feePaise === 0 ? "Free" : `₹${s.feePaise / 100} per group`
-const time = (hours: number | null) => (hours ? (hours % 24 === 0 && hours >= 48 ? `${hours / 24} days` : `${hours} h`) : "—")
+const time = (max: number | null, min: number | null) => {
+  if (!max) return "—"
+  const days = max >= 48 && max % 24 === 0 && (!min || min % 24 === 0)
+  const unit = days ? 24 : 1
+  return `${min && min < max ? `${min / unit}–` : ""}${max / unit} ${days ? "days" : "h"}`
+}
 
 function Content() {
   const [dialogOpen, setDialogOpen] = useState(false)
@@ -68,7 +73,7 @@ function Content() {
                   </TableCell>
                   <TableCell>{price(s)}</TableCell>
                   <TableCell className="hidden md:table-cell text-sm text-muted-foreground">
-                    Clothes {time(s.turnaroundHours)} · Shoes {time(s.shoeTurnaroundHours)}
+                    Clothes {time(s.turnaroundHours, s.turnaroundMinHours)} · Shoes {time(s.shoeTurnaroundHours, s.shoeTurnaroundMinHours)}
                   </TableCell>
                   <TableCell>
                     <Switch
