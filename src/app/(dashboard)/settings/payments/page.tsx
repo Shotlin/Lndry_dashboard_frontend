@@ -2,14 +2,14 @@
 
 /**
  * Payments settings — enable/disable COD, Razorpay (online), and Wallet at
- * checkout, plus the COD minimum order amount. Backed by the generic
+ * checkout, the COD minimum order amount, and the QR a delivery captain may show. Backed by the generic
  * `LNDRY-backend` /api/v1/admin/settings key/value store (same one the
  * Fastify order-placement gate reads — see PaymentSettingsService), so a
  * save here takes effect on the next checkout immediately, no rebuild.
  */
 
 import { useCallback, useEffect, useState } from "react"
-import { AlertTriangle, Banknote, CreditCard, Loader2, Save, Wallet } from "lucide-react"
+import { AlertTriangle, Banknote, CreditCard, Loader2, QrCode, Save, Wallet } from "lucide-react"
 
 import { PageHeader } from "@/components/shared/PageHeader"
 import { Button } from "@/components/ui/button"
@@ -30,7 +30,7 @@ import {
 } from "@/components/ui/dialog"
 import { useSettings, useUpdateSettings } from "@/hooks/useSettings"
 
-type ToggleKey = "cod_enabled" | "razorpay_enabled" | "wallet_enabled"
+type ToggleKey = "cod_enabled" | "razorpay_enabled" | "wallet_enabled" | "captain_qr_enabled"
 
 interface ToggleConfig {
   key: ToggleKey
@@ -80,6 +80,19 @@ const TOGGLES: ToggleConfig[] = [
   },
 ]
 
+const CAPTAIN_QR: ToggleConfig = {
+  key: "captain_qr_enabled",
+  icon: QrCode,
+  label: "Captain payment QR",
+  description: "The captain can show a QR for the exact amount when the customer cannot pay in the LNDRY app.",
+  enableTitle: "Turn on the captain payment QR?",
+  enableBody:
+    "Captains will see “Show payment QR” on a delivery that is not paid yet. The money goes to LNDRY through Razorpay and the order is marked paid by itself.",
+  disableTitle: "Turn off the captain payment QR?",
+  disableBody:
+    "Captains can no longer show a QR. A QR that is already on a customer's screen still counts if they pay it.",
+}
+
 const COD_MIN_KEY = "cod_min_order_amount"
 
 export default function PaymentsSettingsPage() {
@@ -112,7 +125,8 @@ export default function PaymentsSettingsPage() {
     if (!settings) return
     const payload: Record<string, string | number | boolean> = {}
     for (const [key, val] of Object.entries(draft)) {
-      if (settings[key] && settings[key].value !== val) {
+      // A setting that was never saved before has no row yet.
+      if (settings[key]?.value !== val) {
         payload[key] = val
       }
     }
@@ -132,6 +146,26 @@ export default function PaymentsSettingsPage() {
     const v = draft[key] ?? settings?.[key]?.value
     const n = Number(v)
     return Number.isFinite(n) ? n : 0
+  }
+
+  function renderToggle(toggle: ToggleConfig) {
+    const Icon = toggle.icon
+    return (
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex items-start gap-3">
+          <Icon className="h-4 w-4 mt-0.5 shrink-0 text-muted-foreground" />
+          <div>
+            <Label className="text-sm font-medium">{toggle.label}</Label>
+            <p className="text-xs text-muted-foreground">{toggle.description}</p>
+          </div>
+        </div>
+        <Switch
+          aria-label={toggle.label}
+          checked={getBoolValue(toggle.key)}
+          onCheckedChange={(checked) => setPendingToggle({ config: toggle, nextValue: checked })}
+        />
+      </div>
+    )
   }
 
   if (isLoading) {
@@ -183,23 +217,9 @@ export default function PaymentsSettingsPage() {
         <Separator />
         <CardContent className="pt-4 space-y-5">
           {TOGGLES.map((toggle, index) => {
-            const Icon = toggle.icon
-            const enabled = getBoolValue(toggle.key)
             return (
               <div key={toggle.key}>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-start gap-3">
-                    <Icon className="h-4 w-4 mt-0.5 text-muted-foreground" />
-                    <div>
-                      <Label className="text-sm font-medium">{toggle.label}</Label>
-                      <p className="text-xs text-muted-foreground">{toggle.description}</p>
-                    </div>
-                  </div>
-                  <Switch
-                    checked={enabled}
-                    onCheckedChange={(checked) => setPendingToggle({ config: toggle, nextValue: checked })}
-                  />
-                </div>
+                {renderToggle(toggle)}
 
                 {toggle.key === "cod_enabled" && (
                   <div className="mt-3 ml-7 space-y-1.5 max-w-xs">
@@ -224,6 +244,24 @@ export default function PaymentsSettingsPage() {
               </div>
             )
           })}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">At the door</CardTitle>
+          <CardDescription>
+            For a customer who cannot pay in the LNDRY app when the captain delivers.
+          </CardDescription>
+        </CardHeader>
+        <Separator />
+        <CardContent className="space-y-3 pt-4">
+          {renderToggle(CAPTAIN_QR)}
+          <p className="ml-7 text-xs text-muted-foreground">
+            Uses the Razorpay mode chosen in Settings → Razorpay; in Test mode no real money moves. The UPI QR has to
+            be switched on for your account by Razorpay support. Until then the QR opens a Razorpay payment page,
+            which the customer scans with the phone camera.
+          </p>
         </CardContent>
       </Card>
 
