@@ -112,6 +112,7 @@ const NAV_SECTIONS: Array<{ section: string; items: NavItem[] }> = [
     items: [
       { id: "notifications", label: "Notification Templates", href: "/notification-templates", icon: "Bell" },
       { id: "watermark", label: "Watermark Settings", href: "/watermark", icon: "Image" },
+      { id: "paymentSettings", label: "Payment settings", href: "/settings/payments", icon: "CreditCard" },
       { id: "settings", label: "Settings", href: "/settings", icon: "Settings" },
     ],
   },

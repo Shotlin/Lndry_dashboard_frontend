@@ -22,6 +22,7 @@ import {
   MessageCircleQuestion,
   MessageSquareText,
   Newspaper,
+  QrCode,
   Radio,
   Share2,
   Smartphone,
@@ -77,6 +78,7 @@ const ICON_MAP: Record<string, LucideIcon> = {
   MessageCircleQuestion,
   MessageSquareText,
   Newspaper,
+  QrCode,
   Radio,
   Share2,
   Smartphone,
@@ -125,6 +127,7 @@ const NAV_SECTIONS: Array<{ section: string; items: NavItem[] }> = [
       { id: "appReleases", label: "App Releases", href: "/app-releases", icon: "Smartphone" },
       { id: "reports", label: "Reports", href: "/reports", icon: "BarChart3" },
       { id: "activityLog", label: "Access and audit", href: "/audit-logs", icon: "Activity" },
+      { id: "paymentSettings", label: "Payment settings", href: "/settings/payments", icon: "QrCode" },
     ],
   },
 ]
