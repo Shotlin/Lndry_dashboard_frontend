@@ -12,6 +12,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { ServiceSpeedDialog } from "@/components/service-speeds/ServiceSpeedDialog"
 import { useServiceSpeeds, useUpdateServiceSpeed } from "@/hooks/useServiceSpeeds"
 import { usePermissions } from "@/hooks/usePermissions"
+import { VENDOR_TYPE_LABEL } from "@/components/vendors/VendorTypeControl"
+import type { VendorType } from "@/services/vendors.service"
 import type { ServiceSpeed } from "@/types/service-speed.types"
 
 const price = (s: ServiceSpeed) =>
@@ -22,6 +24,18 @@ const time = (max: number | null, min: number | null) => {
   const unit = days ? 24 : 1
   return `${min && min < max ? `${min / unit}–` : ""}${max / unit} ${days ? "days" : "h"}`
 }
+
+/** What differs per vendor type, e.g. "Standard: off", "Exclusive: Clothes 6 h". */
+const typeNotes = (s: ServiceSpeed) =>
+  (Object.keys(VENDOR_TYPE_LABEL) as VendorType[]).flatMap((type) => {
+    const rule = s.vendorTypeRules?.[type]
+    if (!rule) return []
+    const parts = rule.enabled === false ? ["off"] : [
+      rule.turnaroundHours ? `Clothes ${time(rule.turnaroundHours, rule.turnaroundMinHours ?? null)}` : "",
+      rule.shoeTurnaroundHours ? `Shoes ${time(rule.shoeTurnaroundHours, rule.shoeTurnaroundMinHours ?? null)}` : "",
+    ].filter(Boolean)
+    return parts.length ? [`${VENDOR_TYPE_LABEL[type]}: ${parts.join(" · ")}`] : []
+  })
 
 function Content() {
   const [dialogOpen, setDialogOpen] = useState(false)
@@ -35,7 +49,7 @@ function Content() {
     <div className="space-y-6">
       <PageHeader
         title="Express Types"
-        subtitle="Express options like Premium Express or Super Express, charged as a percentage or a flat fee. Add one here and it appears in the customer's checkout and in every vendor's app. Vendors can switch each one off or set their own price."
+        subtitle="Express options like Premium Express or Super Express, charged as a percentage or a flat fee. Add one here and it appears in the customer's checkout and in every vendor's app. The delivery time is shown to customers at checkout and when they approve the bill. Edit one to change its time, or to switch it on or off for Standard, Partner or Exclusive vendors."
       >
         {canManage && (
           <Button size="sm" onClick={() => { setEditing(null); setDialogOpen(true) }}>
@@ -74,6 +88,7 @@ function Content() {
                   <TableCell>{price(s)}</TableCell>
                   <TableCell className="hidden md:table-cell text-sm text-muted-foreground">
                     Clothes {time(s.turnaroundHours, s.turnaroundMinHours)} · Shoes {time(s.shoeTurnaroundHours, s.shoeTurnaroundMinHours)}
+                    {typeNotes(s).map((note) => <div key={note} className="text-xs">{note}</div>)}
                   </TableCell>
                   <TableCell>
                     <Switch

@@ -196,6 +196,7 @@ export interface VendorItem {
   created_at: string
   image_url: string | null
   category_name: string | null
+  service_name: string | null
   vendor_name: string
   rate_paise: number | null
 }

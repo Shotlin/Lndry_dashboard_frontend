@@ -1,3 +1,15 @@
+import type { VendorType } from "@/services/vendors.service"
+
+/** One vendor type's own settings. Anything left out follows the express type itself. */
+export interface VendorTypeRule {
+  enabled?: boolean
+  turnaroundMinHours?: number
+  turnaroundHours?: number
+  shoeTurnaroundMinHours?: number
+  shoeTurnaroundHours?: number
+}
+export type VendorTypeRules = Partial<Record<VendorType, VendorTypeRule>>
+
 /** Express type (Premium Express, Super Express…) — camelCase from the backend */
 export interface ServiceSpeed {
   id: string
@@ -17,6 +29,8 @@ export interface ServiceSpeed {
   isDefault: boolean
   isActive: boolean
   sortOrder: number
+  /** Missing until the backend with migration 165 is live */
+  vendorTypeRules?: VendorTypeRules
 }
 
 export interface ServiceSpeedPayload {
@@ -33,4 +47,5 @@ export interface ServiceSpeedPayload {
   appliesToWeight?: boolean
   isActive?: boolean
   sortOrder?: number
+  vendorTypeRules?: VendorTypeRules
 }

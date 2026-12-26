@@ -34,7 +34,7 @@ function Row({ item }: { item: VendorItem }) {
       <Input value={name} maxLength={80} onChange={(e) => setName(e.target.value)} className="h-8 w-56" aria-label="Item name" />
       {renamed && <Button size="sm" className="h-8" disabled={save.isPending} onClick={() => save.mutate({ name: name.trim() })}>Rename</Button>}
       <span className="flex-1 text-muted-foreground">
-        {item.category_name} · {item.rate_paise ? `₹${item.rate_paise / 100} / ${item.unit}` : item.unit} · added by {item.vendor_name} on{" "}
+        {item.category_name}{item.service_name ? ` · ${item.service_name}` : ""} · {item.rate_paise ? `₹${item.rate_paise / 100} / ${item.unit}` : item.unit} · added by {item.vendor_name} on{" "}
         {new Date(item.created_at).toLocaleDateString("en-IN")}
       </span>
       <span className="text-xs text-muted-foreground">{item.is_active ? "In use" : "Off"}</span>

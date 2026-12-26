@@ -7,6 +7,7 @@ import { toast } from "sonner"
 import { EmptyState } from "@/components/shared/EmptyState"
 import { ImageUpload } from "@/components/shared/ImageUpload"
 import { PageHeader } from "@/components/shared/PageHeader"
+import { CatalogueOptionsCards, useCatalogueOptions } from "@/components/vendors/CatalogueOptionsCards"
 import { VendorAddedItems } from "@/components/vendors/VendorAddedItems"
 import {
   AlertDialog,
@@ -100,7 +101,8 @@ type CategoryForm = {
 type GarmentTypeForm = {
   name: string
   categoryId: string
-  unit: "kg" | "piece" | "sqft"
+  serviceTypeId: string
+  unit: string
   costPrice: string
   thumbnailUrl: string
   isActive: boolean
@@ -139,9 +141,10 @@ function createInitialGarmentTypeForm(
   garmentType?: GarmentTypeAdmin | null
 ): GarmentTypeForm {
   return {
-    name: garmentType?.name ?? "",
+    name: garmentType?.garment_name ?? garmentType?.name ?? "",
     categoryId: garmentType?.category_id ?? defaultCategoryId,
-    unit: (garmentType?.unit === "kg" || garmentType?.unit === "sqft" ? garmentType.unit : "piece") as "kg" | "piece" | "sqft",
+    serviceTypeId: garmentType?.service_type_id ?? "",
+    unit: garmentType?.unit ?? "piece",
     costPrice: garmentType?.cost_price != null ? String(garmentType.cost_price) : "",
     thumbnailUrl: garmentType?.thumbnail_url ?? "",
     isActive: garmentType?.is_active ?? true,
@@ -273,6 +276,12 @@ export default function LaundryCategoriesPage() {
   const [isSavingGtImage, setIsSavingGtImage] = useState(false)
   const [gtUploadProgress, setGtUploadProgress] = useState<number | null>(null)
 
+  // Shared entries only: a vendor's own service or unit does not belong on an item for everyone.
+  const { data: options } = useCatalogueOptions()
+  const serviceOptions = (options?.services ?? []).filter((s) => !s.vendor_name && (s.is_active || s.id === gtForm.serviceTypeId))
+  const unitOptions = (options?.units ?? []).filter((u) => !u.vendor_name && (u.is_active || u.code === gtForm.unit))
+  const unitName = (code: string) => options?.units.find((u) => u.code === code)?.name ?? code
+
   const createGarmentType = useMutation({
     mutationFn: (payload: CreateGarmentTypePayload) => garmentTypesService.create(payload),
   })
@@ -352,6 +361,7 @@ export default function LaundryCategoriesPage() {
             name: gtForm.name.trim(),
             categoryId: gtForm.categoryId,
             unit: gtForm.unit,
+            serviceTypeId: gtForm.serviceTypeId || undefined,
             costPrice,
             thumbnailUrl: image.url,
             isActive: gtForm.isActive,
@@ -365,6 +375,7 @@ export default function LaundryCategoriesPage() {
           name: gtForm.name.trim(),
           categoryId: gtForm.categoryId,
           unit: gtForm.unit,
+          serviceTypeId: gtForm.serviceTypeId || undefined,
           costPrice,
           thumbnailUrl: image.url,
         })
@@ -516,6 +527,7 @@ export default function LaundryCategoriesPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>Name</TableHead>
+                <TableHead>Service</TableHead>
                 <TableHead>Unit</TableHead>
                 <TableHead>Demo Price</TableHead>
                 <TableHead>Status</TableHead>
@@ -526,7 +538,7 @@ export default function LaundryCategoriesPage() {
               {gtLoading ? (
                 Array.from({ length: 2 }).map((_, index) => (
                   <TableRow key={index}>
-                    {Array.from({ length: 5 }).map((__, cell) => (
+                    {Array.from({ length: 6 }).map((__, cell) => (
                       <TableCell key={cell}>
                         <div className="h-4 w-20 animate-pulse rounded bg-muted" />
                       </TableCell>
@@ -535,7 +547,7 @@ export default function LaundryCategoriesPage() {
                 ))
               ) : garmentTypes.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5}>
+                  <TableCell colSpan={6}>
                     <EmptyState
                       title="No subcategories yet"
                       description="Add the items vendors can offer under this category."
@@ -559,7 +571,8 @@ export default function LaundryCategoriesPage() {
                         {gt.name}
                       </div>
                     </TableCell>
-                    <TableCell className="text-muted-foreground">{gt.unit === "sqft" ? "sq ft" : gt.unit}</TableCell>
+                    <TableCell className="text-muted-foreground">{gt.service_name ?? "—"}</TableCell>
+                    <TableCell className="text-muted-foreground">{unitName(gt.unit)}</TableCell>
                     <TableCell>{gt.cost_price != null ? `₹${gt.cost_price}` : "—"}</TableCell>
                     <TableCell>
                       <Badge variant={gt.is_active ? "default" : "secondary"}>
@@ -718,20 +731,33 @@ export default function LaundryCategoriesPage() {
                 </SelectContent>
               </Select>
             </div>
+            <div className="space-y-2">
+              <Label>Service</Label>
+              <Select value={gtForm.serviceTypeId} onValueChange={(v) => setGtForm((f) => ({ ...f, serviceTypeId: v }))}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Choose service..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {serviceOptions.map((s) => (
+                    <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>Unit</Label>
                 <Select
                   value={gtForm.unit}
-                  onValueChange={(v) => setGtForm((f) => ({ ...f, unit: v as "kg" | "piece" | "sqft" }))}
+                  onValueChange={(v) => setGtForm((f) => ({ ...f, unit: v }))}
                 >
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="kg">kg</SelectItem>
-                    <SelectItem value="piece">piece</SelectItem>
-                    <SelectItem value="sqft">sq ft</SelectItem>
+                    {unitOptions.map((u) => (
+                      <SelectItem key={u.id} value={u.code!}>{u.name}</SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
@@ -819,6 +845,8 @@ export default function LaundryCategoriesPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <CatalogueOptionsCards />
 
       <VendorAddedItems />
     </div>

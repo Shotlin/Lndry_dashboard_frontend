@@ -7,13 +7,46 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { useCreateServiceSpeed, useUpdateServiceSpeed } from "@/hooks/useServiceSpeeds"
-import type { ServiceSpeed } from "@/types/service-speed.types"
+import { VENDOR_TYPE_LABEL } from "@/components/vendors/VendorTypeControl"
+import type { VendorType } from "@/services/vendors.service"
+import type { ServiceSpeed, VendorTypeRules } from "@/types/service-speed.types"
 
 interface Props {
   open: boolean
   onClose: () => void
   speed?: ServiceSpeed | null
 }
+
+const VENDOR_TYPES = Object.keys(VENDOR_TYPE_LABEL) as VendorType[]
+const TIMES = [["Clothes", "minHours", "hours"], ["Shoes", "shoeMinHours", "shoeHours"]] as const
+
+/** One vendor type's row: blank times follow the times above. */
+type TypeForm = { enabled: boolean; minHours: string; hours: string; shoeMinHours: string; shoeHours: string }
+
+const text = (n?: number) => (n ? String(n) : "")
+const toTypeForms = (rules: VendorTypeRules = {}) =>
+  Object.fromEntries(VENDOR_TYPES.map((type) => {
+    const r = rules[type]
+    return [type, {
+      enabled: r?.enabled !== false,
+      minHours: text(r?.turnaroundMinHours),
+      hours: text(r?.turnaroundHours),
+      shoeMinHours: text(r?.shoeTurnaroundMinHours),
+      shoeHours: text(r?.shoeTurnaroundHours),
+    }]
+  })) as Record<VendorType, TypeForm>
+
+const toRules = (forms: Record<VendorType, TypeForm>): VendorTypeRules =>
+  Object.fromEntries(VENDOR_TYPES.map((type) => {
+    const f = forms[type]
+    return [type, {
+      ...(f.enabled ? {} : { enabled: false }),
+      ...(f.minHours ? { turnaroundMinHours: parseInt(f.minHours) } : {}),
+      ...(f.hours ? { turnaroundHours: parseInt(f.hours) } : {}),
+      ...(f.shoeMinHours ? { shoeTurnaroundMinHours: parseInt(f.shoeMinHours) } : {}),
+      ...(f.shoeHours ? { shoeTurnaroundHours: parseInt(f.shoeHours) } : {}),
+    }] as const
+  }).filter(([, rule]) => Object.keys(rule).length > 0))
 
 const INITIAL = {
   name: "",
@@ -28,6 +61,7 @@ const INITIAL = {
   appliesToWeight: true,
   isActive: true,
   sortOrder: "10",
+  types: toTypeForms(),
 }
 
 export function ServiceSpeedDialog({ open, onClose, speed }: Props) {
@@ -52,11 +86,15 @@ export function ServiceSpeedDialog({ open, onClose, speed }: Props) {
         appliesToWeight: speed.appliesToWeight,
         isActive: speed.isActive,
         sortOrder: String(speed.sortOrder),
+        types: toTypeForms(speed.vendorTypeRules),
       })
     } else {
       setForm(INITIAL)
     }
   }, [speed, open])
+
+  const setType = (type: VendorType, change: Partial<TypeForm>) =>
+    setForm((f) => ({ ...f, types: { ...f.types, [type]: { ...f.types[type], ...change } } }))
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -75,11 +113,12 @@ export function ServiceSpeedDialog({ open, onClose, speed }: Props) {
       appliesToPiece: form.appliesToPiece,
       appliesToWeight: form.appliesToWeight,
       sortOrder: parseInt(form.sortOrder) || 0,
+      vendorTypeRules: toRules(form.types),
       ...(isEdit ? { isActive: form.isActive } : {}),
     }
     // The normal service can only be renamed/described/re-timed.
     const body = locked
-      ? { name: payload.name, description: payload.description, turnaroundHours: payload.turnaroundHours, shoeTurnaroundHours: payload.shoeTurnaroundHours, turnaroundMinHours: payload.turnaroundMinHours, shoeTurnaroundMinHours: payload.shoeTurnaroundMinHours, sortOrder: payload.sortOrder }
+      ? { name: payload.name, description: payload.description, turnaroundHours: payload.turnaroundHours, shoeTurnaroundHours: payload.shoeTurnaroundHours, turnaroundMinHours: payload.turnaroundMinHours, shoeTurnaroundMinHours: payload.shoeTurnaroundMinHours, sortOrder: payload.sortOrder, vendorTypeRules: payload.vendorTypeRules }
       : payload
     if (isEdit && speed) updateMutation.mutate({ id: speed.id, payload: body }, { onSuccess: onClose })
     else createMutation.mutate(body, { onSuccess: onClose })
@@ -89,7 +128,7 @@ export function ServiceSpeedDialog({ open, onClose, speed }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-h-[90vh] max-w-md overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{isEdit ? "Edit Service Speed" : "New Service Speed"}</DialogTitle>
         </DialogHeader>
@@ -124,7 +163,7 @@ export function ServiceSpeedDialog({ open, onClose, speed }: Props) {
           <p className="text-xs text-muted-foreground">
             A percentage is added on the price of the express clothes only; a flat fee is charged once per express group. This is the default: each vendor can switch it off or set their own in the Vendor App.
           </p>
-          {([["Clothes", "minHours", "hours"], ["Shoes", "shoeMinHours", "shoeHours"]] as const).map(([label, from, to]) => (
+          {TIMES.map(([label, from, to]) => (
             <div key={label} className="space-y-1.5">
               <Label htmlFor={`ss-${to}`}>{label} delivery (hours)</Label>
               <div className="flex items-center gap-2">
@@ -136,7 +175,36 @@ export function ServiceSpeedDialog({ open, onClose, speed }: Props) {
               </div>
             </div>
           ))}
-          <p className="text-xs text-muted-foreground">Customers see this: 48 to 72 shows as “2–3 days”, and 24 alone as “24 hours”.</p>
+          <p className="text-xs text-muted-foreground">Customers see this at checkout and when they approve the bill: 48 to 72 shows as “2–3 days”, and 24 alone as “24 hours”.</p>
+          <fieldset className="space-y-3 rounded-lg border p-3">
+            <legend className="px-1 text-sm font-medium">By vendor type</legend>
+            <p className="text-xs text-muted-foreground">
+              {locked ? "The normal service is always on. " : "Switch it off for a vendor type and those vendors and their customers no longer see it. "}
+              Leave a time blank to use the one above.
+            </p>
+            {VENDOR_TYPES.map((type) => {
+              const label = VENDOR_TYPE_LABEL[type]
+              const f = form.types[type]
+              return (
+                <div key={type} className="space-y-2 border-t pt-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium">{label}</span>
+                    <Switch aria-label={`${label} vendors`} checked={f.enabled} disabled={locked} onCheckedChange={(v) => setType(type, { enabled: v })} />
+                  </div>
+                  {f.enabled && TIMES.map(([what, from, to]) => (
+                    <div key={what} className="flex items-center gap-2 text-sm text-muted-foreground">
+                      <span className="w-14 shrink-0">{what}</span>
+                      <Input type="number" min={1} max={720} placeholder={form[from] || "From"} aria-label={`${label} ${what} from hours`}
+                        value={f[from]} onChange={(e) => setType(type, { [from]: e.target.value })} />
+                      <span>to</span>
+                      <Input type="number" min={f[from] || 1} max={720} required={!!f[from]} placeholder={form[to] || "To"} aria-label={`${label} ${what} to hours`}
+                        value={f[to]} onChange={(e) => setType(type, { [to]: e.target.value })} />
+                    </div>
+                  ))}
+                </div>
+              )
+            })}
+          </fieldset>
           <div className="space-y-1.5">
             <Label htmlFor="ss-sort">Display order</Label>
             <Input id="ss-sort" type="number" value={form.sortOrder}

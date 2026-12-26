@@ -7,6 +7,10 @@ export interface GarmentTypeAdmin {
   slug: string
   category_id: string | null
   category_name: string | null
+  /** The garment without its service: "Shirt" for "Shirt (Steam Iron)". */
+  garment_name?: string | null
+  service_type_id?: string | null
+  service_name?: string | null
   unit: string
   cost_price: number | null
   thumbnail_url: string | null
@@ -17,7 +21,10 @@ export interface GarmentTypeAdmin {
 export interface CreateGarmentTypePayload {
   name: string
   categoryId: string
-  unit: "kg" | "piece" | "sqft"
+  /** A unit's code, from the admin's list of units. */
+  unit: string
+  /** With a service picked, `name` is the plain garment; the server adds the service where needed. */
+  serviceTypeId?: string
   costPrice?: number
   thumbnailUrl?: string
   isActive?: boolean
@@ -26,7 +33,8 @@ export interface CreateGarmentTypePayload {
 export interface UpdateGarmentTypePayload {
   name?: string
   categoryId?: string
-  unit?: "kg" | "piece" | "sqft"
+  unit?: string
+  serviceTypeId?: string
   costPrice?: number
   thumbnailUrl?: string
   isActive?: boolean

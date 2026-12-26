@@ -25,6 +25,7 @@ export const VENDOR_TYPE_LABEL: Record<VendorType, string> = {
 
 // Every type is a full LNDRY marketplace vendor. The type only controls how their POS
 // (in-store / walk-in sales) connects to LNDRY — never their Vendor App or marketplace business.
+// One exception: express types can be switched off or re-timed per vendor type (Express Types page).
 const DESCRIPTION: Record<VendorType, string> = {
   STANDARD:
     "Full LNDRY marketplace vendor. POS in-store transactions remain independent and cannot access LNDRY customer wallet.",
@@ -35,12 +36,12 @@ const DESCRIPTION: Record<VendorType, string> = {
 }
 
 const UNCHANGED_NOTE =
-  "Their Vendor App, listed services, LNDRY online orders and customers' normal app payments (including the LNDRY wallet at app checkout) are not affected."
+  "Their Vendor App, listed services, LNDRY online orders and customers' normal app payments (including the LNDRY wallet at app checkout) are not affected. The one exception is express types: any on/off switch or delivery time set for a vendor type on the Express Types page follows the new type."
 
 const CONFIRM_NOTE: Record<VendorType, string> = {
-  STANDARD: `This only changes the vendor's POS in-store sales: new walk-in sales will stop syncing to the customer's LNDRY app, and the POS will no longer see or use the customer's LNDRY wallet. Sales already synced stay in the customer's history. ${UNCHANGED_NOTE}`,
-  PARTNER: `This only changes the vendor's POS in-store sales: new walk-in sales will sync to the customer's LNDRY app, and the POS can see and use the customer's LNDRY wallet. Earlier walk-in sales stay private. ${UNCHANGED_NOTE}`,
-  EXCLUSIVE: `This only changes the vendor's POS in-store sales: new walk-in sales will sync to the customer's LNDRY app, and the POS can see and use the customer's LNDRY wallet. Earlier walk-in sales stay private. ${UNCHANGED_NOTE}`,
+  STANDARD: `This changes the vendor's POS in-store sales: new walk-in sales will stop syncing to the customer's LNDRY app, and the POS will no longer see or use the customer's LNDRY wallet. Sales already synced stay in the customer's history. ${UNCHANGED_NOTE}`,
+  PARTNER: `This changes the vendor's POS in-store sales: new walk-in sales will sync to the customer's LNDRY app, and the POS can see and use the customer's LNDRY wallet. Earlier walk-in sales stay private. ${UNCHANGED_NOTE}`,
+  EXCLUSIVE: `This changes the vendor's POS in-store sales: new walk-in sales will sync to the customer's LNDRY app, and the POS can see and use the customer's LNDRY wallet. Earlier walk-in sales stay private. ${UNCHANGED_NOTE}`,
 }
 
 export function VendorTypeBadge({ type }: { type?: VendorType }) {
