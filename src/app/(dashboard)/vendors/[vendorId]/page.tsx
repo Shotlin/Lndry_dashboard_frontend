@@ -19,6 +19,7 @@ import { VendorCapacityTab } from "@/components/vendors/VendorCapacityTab"
 import { VendorEmployeesTab } from "@/components/vendors/VendorEmployeesTab"
 import { VendorDetailsSection } from "@/components/vendors/VendorDetailsSection"
 import { VendorServicesTab } from "@/components/vendors/VendorServicesTab"
+import { VendorServiceSpeedsTab } from "@/components/vendors/VendorServiceSpeedsTab"
 import { VendorTypeControl } from "@/components/vendors/VendorTypeControl"
 import { VendorOfferingControl } from "@/components/vendors/VendorOfferingControl"
 import { GoogleBusinessControl } from "@/components/vendors/GoogleBusinessControl"
@@ -161,6 +162,11 @@ export default function VendorDetailPage(props: { params: Promise<{ vendorId: st
               <TabsTrigger value="services" className="text-sm px-4 rounded-none border-b-2 border-transparent data-[state=active]:border-brand-500 data-[state=active]:bg-transparent data-[state=active]:text-brand-500 font-semibold">
                 Services & Rates
               </TabsTrigger>
+              {vendor.status === "APPROVED" && (
+                <TabsTrigger value="speeds" className="text-sm px-4 rounded-none border-b-2 border-transparent data-[state=active]:border-brand-500 data-[state=active]:bg-transparent data-[state=active]:text-brand-500 font-semibold">
+                  Express & Delivery Time
+                </TabsTrigger>
+              )}
               <TabsTrigger value="employees" className="text-sm px-4 rounded-none border-b-2 border-transparent data-[state=active]:border-brand-500 data-[state=active]:bg-transparent data-[state=active]:text-brand-500 font-semibold">
                 Employees
               </TabsTrigger>
@@ -241,6 +247,12 @@ export default function VendorDetailPage(props: { params: Promise<{ vendorId: st
               <TabsContent value="services" className="space-y-4">
                 <VendorServicesTab vendorId={params.vendorId} />
               </TabsContent>
+
+              {vendor.status === "APPROVED" && (
+                <TabsContent value="speeds" className="space-y-4">
+                  <VendorServiceSpeedsTab vendorId={params.vendorId} />
+                </TabsContent>
+              )}
 
               <TabsContent value="employees" className="space-y-4">
                 <VendorEmployeesTab vendorId={params.vendorId} />

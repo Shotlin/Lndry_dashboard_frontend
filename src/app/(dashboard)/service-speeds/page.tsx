@@ -15,16 +15,10 @@ import { usePermissions } from "@/hooks/usePermissions"
 import { VENDOR_TYPE_LABEL } from "@/components/vendors/VendorTypeControl"
 import type { VendorType } from "@/services/vendors.service"
 import type { ServiceSpeed } from "@/types/service-speed.types"
+import { deliveryTime as time } from "@/lib/delivery-time"
 
 const price = (s: ServiceSpeed) =>
   s.feeType === "PERCENT" ? `+${s.percentBps / 100}% of express items` : s.feePaise === 0 ? "Free" : `₹${s.feePaise / 100} per group`
-const time = (max: number | null, min: number | null) => {
-  if (!max) return "—"
-  const days = max >= 48 && max % 24 === 0 && (!min || min % 24 === 0)
-  const unit = days ? 24 : 1
-  return `${min && min < max ? `${min / unit}–` : ""}${max / unit} ${days ? "days" : "h"}`
-}
-
 /** What differs per vendor type, e.g. "Standard: off", "Exclusive: Clothes 6 h". */
 const typeNotes = (s: ServiceSpeed) =>
   (Object.keys(VENDOR_TYPE_LABEL) as VendorType[]).flatMap((type) => {
@@ -49,7 +43,7 @@ function Content() {
     <div className="space-y-6">
       <PageHeader
         title="Express Types"
-        subtitle="Express options like Premium Express or Super Express, charged as a percentage or a flat fee. Add one here and it appears in the customer's checkout and in every vendor's app. The delivery time is shown to customers at checkout and when they approve the bill. Edit one to change its time, or to switch it on or off for Standard, Partner or Exclusive vendors."
+        subtitle="Express options like Premium Express or Super Express, charged as a percentage or a flat fee. Add one here and it appears in the customer's checkout and in every vendor's app. The delivery time is shown to customers at checkout and when they approve the bill. Edit one to change its time, or to switch it on or off for Standard, Partner or Exclusive vendors. To set the price or time for one vendor, open that vendor and choose Express & Delivery Time."
       >
         {canManage && (
           <Button size="sm" onClick={() => { setEditing(null); setDialogOpen(true) }}>

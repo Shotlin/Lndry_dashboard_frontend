@@ -2,8 +2,8 @@
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
-import { getServiceSpeeds, createServiceSpeed, updateServiceSpeed } from "@/services/service-speeds.service"
-import type { ServiceSpeedPayload } from "@/types/service-speed.types"
+import { getServiceSpeeds, createServiceSpeed, updateServiceSpeed, getVendorServiceSpeeds, saveVendorServiceSpeed } from "@/services/service-speeds.service"
+import type { ServiceSpeedPayload, VendorServiceSpeedPayload } from "@/types/service-speed.types"
 
 function getErrorMessage(error: unknown): string {
   const resp = (error as { response?: { data?: { message?: string } } })?.response
@@ -37,6 +37,22 @@ export function useUpdateServiceSpeed() {
     onSuccess: () => {
       toast.success("Service saved")
       qc.invalidateQueries({ queryKey: KEY })
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  })
+}
+
+export function useVendorServiceSpeeds(vendorId: string) {
+  return useQuery({ queryKey: [...KEY, "vendor", vendorId], queryFn: () => getVendorServiceSpeeds(vendorId) })
+}
+
+export function useSaveVendorServiceSpeed(vendorId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: string | null; payload: VendorServiceSpeedPayload }) => saveVendorServiceSpeed(vendorId, id, payload),
+    onSuccess: (speed) => {
+      toast.success(`${speed.name} saved for this vendor`)
+      qc.invalidateQueries({ queryKey: [...KEY, "vendor", vendorId] })
     },
     onError: (err) => toast.error(getErrorMessage(err)),
   })

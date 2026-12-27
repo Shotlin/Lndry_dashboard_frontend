@@ -49,3 +49,34 @@ export interface ServiceSpeedPayload {
   sortOrder?: number
   vendorTypeRules?: VendorTypeRules
 }
+
+type Times = Record<"turnaroundHours" | "turnaroundMinHours" | "shoeTurnaroundHours" | "shoeTurnaroundMinHours", number | null>
+
+/** A service as one vendor has it: price and times are already that vendor's own */
+export interface VendorServiceSpeed extends Omit<ServiceSpeed, "vendorTypeRules"> {
+  /** May the vendor offer it (the admin's choice) */
+  given: boolean
+  /** The vendor's own on/off switch */
+  enabled: boolean
+  /** Made for this vendor; nobody else has it */
+  onlyThisVendor: boolean
+  /** Null = the standard price */
+  customFeeType: "FLAT" | "PERCENT" | null
+  defaultFeeType: "FLAT" | "PERCENT"
+  defaultFeePaise: number
+  defaultPercentBps: number
+  /** Set for this vendor; null = the standard time */
+  ownTimes: Times
+  standardTimes: Times
+}
+
+export type VendorServiceSpeedPayload = Partial<Times> & {
+  name?: string
+  description?: string | null
+  given?: boolean
+  enabled?: boolean
+  /** Null = back to the standard price */
+  feeType?: "FLAT" | "PERCENT" | null
+  feePaise?: number
+  percentBps?: number
+}

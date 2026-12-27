@@ -206,6 +206,6 @@ export async function getVendorItems(): Promise<VendorItem[]> {
   return data.data || []
 }
 
-export async function updateVendorItem(id: string, body: { name?: string; is_active?: boolean }): Promise<void> {
+export async function updateVendorItem(id: string, body: { name?: string; is_active?: boolean; image_url?: string | null }): Promise<void> {
   await api.patch(`/vendors/admin/vendor-items/${id}`, body)
 }

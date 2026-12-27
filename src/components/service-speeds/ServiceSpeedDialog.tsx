@@ -161,7 +161,7 @@ export function ServiceSpeedDialog({ open, onClose, speed }: Props) {
             </div>
           </div>
           <p className="text-xs text-muted-foreground">
-            A percentage is added on the price of the express clothes only; a flat fee is charged once per express group. This is the default: each vendor can switch it off or set their own in the Vendor App.
+            A percentage is added on the price of the express clothes only; a flat fee is charged once per express group. This is the standard price: change it for one vendor on that vendor's page. Vendors can only switch the service on or off.
           </p>
           {TIMES.map(([label, from, to]) => (
             <div key={label} className="space-y-1.5">
