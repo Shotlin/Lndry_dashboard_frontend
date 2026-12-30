@@ -8,6 +8,7 @@
  * whenever the backend signals the password must be changed (task 16.2).
  */
 
+import { enterDashboard } from "@/lib/enter-dashboard"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { useForm } from "react-hook-form"
@@ -62,7 +63,7 @@ export default function ChangePasswordPage() {
       }
       useAuthStore.getState().login({ ...user, force_password_change: false }, accessToken)
       toast.success("Password changed successfully")
-      router.push("/dashboard")
+      enterDashboard("/dashboard")
     } catch (err: unknown) {
       const message =
         (err as { response?: { data?: { message?: string } } })?.response?.data

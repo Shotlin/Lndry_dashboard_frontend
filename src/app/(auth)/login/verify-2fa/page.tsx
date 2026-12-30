@@ -1,5 +1,6 @@
 "use client"
 
+import { enterDashboard } from "@/lib/enter-dashboard"
 import { Suspense, useState, useRef, useCallback } from "react"
 import { resolveRedirectTarget } from "@/lib/safe-redirect"
 import { useRouter, useSearchParams } from "next/navigation"
@@ -91,7 +92,7 @@ function Verify2faPageContent() {
       const redirect = resolveRedirectTarget(searchParams.get("redirect"))
       login(data.user, data.accessToken, false)
       toast.success("2FA code verified successfully!")
-      router.push(redirect)
+      enterDashboard(redirect)
     } catch (err: unknown) {
       const message =
         (err as { response?: { data?: { message?: string } } })?.response?.data

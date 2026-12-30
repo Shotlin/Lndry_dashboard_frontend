@@ -1,5 +1,6 @@
 "use client"
 
+import { enterDashboard } from "@/lib/enter-dashboard"
 import { Suspense, useEffect, useState } from "react"
 import { resolveRedirectTarget } from "@/lib/safe-redirect"
 import { useRouter, useSearchParams } from "next/navigation"
@@ -66,7 +67,7 @@ function LoginPageContent() {
         const token = useAuthStore.getState().accessToken || ""
         login(adminUser, token, false)
         const redirect = resolveRedirectTarget(searchParams.get("redirect"))
-        router.replace(redirect)
+        enterDashboard(redirect)
       })
       .catch(() => {
         clearAuth()
@@ -87,7 +88,7 @@ function LoginPageContent() {
       } else {
         login(data.user, data.accessToken, false)
         toast.success(`Welcome back, ${data.user.name || "Admin"}!`)
-        router.push(redirect)
+        enterDashboard(redirect)
       }
     } catch (err: unknown) {
       setAttempts((a) => a + 1)
