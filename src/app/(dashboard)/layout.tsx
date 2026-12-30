@@ -9,6 +9,7 @@ import { SocketEventBridge } from "@/components/layout/socket-event-bridge"
 import { SocketProvider } from "@/components/providers/SocketProvider"
 import { ErrorBoundary } from "@/components/shared/error-boundary"
 import { ViewerBanner } from "@/components/shared/PermissionGate"
+import { TwoFactorReminder } from "@/components/shared/TwoFactorReminder"
 import { StepUpDialog } from "@/components/shared/StepUpDialog"
 import { useAuthStore } from "@/store/auth.store"
 import { useSidebarStore } from "@/store/sidebar.store"
@@ -185,6 +186,7 @@ export default function DashboardLayout({
             >
               <ErrorBoundary>
                 <ViewerBanner />
+                <TwoFactorReminder />
                 {children}
               </ErrorBoundary>
             </main>

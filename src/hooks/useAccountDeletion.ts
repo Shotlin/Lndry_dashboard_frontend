@@ -6,6 +6,7 @@ import {
   getAccountDeletionRequests,
   approveAccountDeletion,
   rejectAccountDeletion,
+  cancelAccountDeletion,
   type AccountDeletionListParams,
 } from "@/services/account-deletion.service"
 
@@ -52,6 +53,18 @@ export function useRejectAccountDeletion() {
     mutationFn: ({ id, note }: { id: string; note?: string }) => rejectAccountDeletion(id, note),
     onSuccess: () => {
       toast.success("Request rejected — the account stays active")
+      qc.invalidateQueries({ queryKey: KEY })
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  })
+}
+
+export function useCancelAccountDeletion() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => cancelAccountDeletion(id),
+    onSuccess: () => {
+      toast.success("Deletion cancelled — the account stays")
       qc.invalidateQueries({ queryKey: KEY })
     },
     onError: (err) => toast.error(getErrorMessage(err)),

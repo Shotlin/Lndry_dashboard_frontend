@@ -72,15 +72,17 @@ export async function getStepUpToken(totpCode: string): Promise<string> {
  * Fetch the authenticated user's profile and permissions list.
  */
 export async function me(): Promise<MeResponse> {
-  const { data } = await api.get<ApiResponse<{ user: AdminUser; permissions?: string[] }>>(
-    "/admin/auth/me",
-  )
+  const { data } = await api.get<
+    ApiResponse<{ user: AdminUser; permissions?: string[]; totp_enabled?: boolean; totp_required?: boolean }>
+  >("/admin/auth/me")
   const role = data.data.user.platform_role || data.data.user.role
   const mappedPerms = translatePermissions(data.data.permissions ?? [], role)
   return {
     user: {
       ...data.data.user,
       permissions: mappedPerms,
+      totp_enabled: data.data.user.totp_enabled ?? data.data.totp_enabled,
+      totp_required: data.data.user.totp_required ?? data.data.totp_required,
     },
     permissions: mappedPerms,
   }

@@ -2,6 +2,9 @@
 
 import { useState } from "react"
 import { safeExternalUrl } from "@/lib/safe-url"
+import { apiDocumentPath } from "@/lib/document-source"
+import { getRiderDocumentBlob } from "@/services/riders.service"
+import { DocumentPreviewDialog } from "@/components/shared/DocumentPreviewDialog"
 import {
   Sheet,
   SheetContent,
@@ -102,6 +105,7 @@ export function RiderDetailDrawer({ riderId, open, onClose }: RiderDetailDrawerP
     amount: 0,
     method: "BANK_TRANSFER",
   })
+  const [previewPath, setPreviewPath] = useState<string | null>(null)
   const [rejectingDocId, setRejectingDocId] = useState<string | null>(null)
   const [rejectReason, setRejectReason] = useState("")
   const currentLat = toFiniteNumber(rider?.current_lat)
@@ -437,7 +441,13 @@ export function RiderDetailDrawer({ riderId, open, onClose }: RiderDetailDrawerP
                         className="flex items-center justify-between p-2.5 bg-muted/50 rounded-lg"
                       >
                         <a
-                          href={safeExternalUrl(doc.doc_url)}
+                          href={apiDocumentPath(doc.doc_url) ? "#" : safeExternalUrl(doc.doc_url)}
+                          onClick={(e) => {
+                            const path = apiDocumentPath(doc.doc_url)
+                            if (!path) return
+                            e.preventDefault()
+                            setPreviewPath(path)
+                          }}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="flex items-center gap-2 hover:underline"
@@ -624,6 +634,12 @@ export function RiderDetailDrawer({ riderId, open, onClose }: RiderDetailDrawerP
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <DocumentPreviewDialog
+        documentId={previewPath}
+        title="Captain document"
+        load={getRiderDocumentBlob}
+        onOpenChange={(open) => !open && setPreviewPath(null)}
+      />
     </Sheet>
   )
 }

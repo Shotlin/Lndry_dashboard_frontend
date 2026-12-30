@@ -27,6 +27,8 @@ function Verify2faPageContent() {
   const { login, clearAuth } = useAuthStore()
   const [digits, setDigits] = useState<string[]>(["", "", "", "", "", ""])
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [useRecovery, setUseRecovery] = useState(false)
+  const [recoveryCode, setRecoveryCode] = useState("")
   const [errorText, setErrorText] = useState<string | null>(null)
   const inputRefs = useRef<(HTMLInputElement | null)[]>([])
 
@@ -79,7 +81,7 @@ function Verify2faPageContent() {
   }
 
   async function handleSubmit(code?: string) {
-    const fullCode = code || digits.join("")
+    const fullCode = code || (useRecovery ? recoveryCode.trim() : digits.join(""))
     if (fullCode.length < 6) return
 
     setIsSubmitting(true)
@@ -139,14 +141,28 @@ function Verify2faPageContent() {
 
           <div>
             <h2 className="text-[28px] font-bold tracking-tight text-[#0f172a]">
-              Enter authenticator code
+              {useRecovery ? "Enter a recovery code" : "Enter authenticator code"}
             </h2>
             <p className="text-[14px] text-[#64748b] mt-2 leading-relaxed">
-              Use the six-digit code from the authenticator linked to operations@lndry.in.
+              {useRecovery
+                ? "Use one of the recovery codes you saved. Each code works once."
+                : "Use the six-digit code from your authenticator app."}
             </p>
           </div>
 
           {/* 6-digit input boxes — exact match to mockup */}
+          {useRecovery ? (
+            <input
+              type="text"
+              value={recoveryCode}
+              onChange={(e) => setRecoveryCode(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
+              autoFocus
+              autoComplete="off"
+              aria-label="Recovery code"
+              className="w-full h-[52px] px-4 font-mono text-[18px] text-[#0f172a] bg-white border border-[#e8e8ef] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#6366F1]"
+            />
+          ) : (
           <div className="flex gap-3" onPaste={handlePaste}>
             {digits.map((digit, i) => (
               <input
@@ -164,6 +180,7 @@ function Verify2faPageContent() {
               />
             ))}
           </div>
+          )}
 
           {errorText && (
             <div className="rounded-2xl bg-[#FEF2F2] border border-[#EF4444]/20 p-3 text-xs text-[#B91C1C] text-center">
@@ -176,7 +193,7 @@ function Verify2faPageContent() {
               type="button"
               onClick={() => handleSubmit()}
               className="w-full bg-[#6366F1] hover:bg-[#4F46E5] active:bg-[#4338CA] text-white h-[52px] font-bold rounded-full text-[14px] shadow-[0_4px_14px_rgba(6,182,212,0.25)] transition-all"
-              disabled={isSubmitting || digits.some(d => d === "")}
+              disabled={isSubmitting || (useRecovery ? recoveryCode.trim().length < 6 : digits.some(d => d === ""))}
             >
               {isSubmitting ? (
                 <>
@@ -187,13 +204,23 @@ function Verify2faPageContent() {
                 "Verify and open dashboard"
               )}
             </Button>
-            <div className="flex justify-center">
+            <div className="flex justify-center gap-6">
+              <button
+                type="button"
+                onClick={() => {
+                  setUseRecovery((v) => !v)
+                  setErrorText(null)
+                }}
+                className="text-[13px] text-[#64748b] hover:text-[#6366F1] font-medium transition-colors"
+              >
+                {useRecovery ? "Use authenticator code" : "Use a recovery code"}
+              </button>
               <button
                 type="button"
                 onClick={handleCancel}
                 className="text-[13px] text-[#64748b] hover:text-[#6366F1] font-medium transition-colors"
               >
-                Use recovery method
+                Back to sign in
               </button>
             </div>
           </div>

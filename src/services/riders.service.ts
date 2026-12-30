@@ -142,3 +142,9 @@ export async function verifyRiderDocument(
   )
   return data.data
 }
+
+/** A captain document served by our API (needs the admin's sign-in). */
+export async function getRiderDocumentBlob(path: string): Promise<Blob> {
+  const { data } = await api.get(path, { responseType: "blob" })
+  return data as unknown as Blob
+}

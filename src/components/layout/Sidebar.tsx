@@ -24,6 +24,9 @@ import {
   Newspaper,
   QrCode,
   Radio,
+  ShieldAlert,
+  ShieldQuestion,
+  Lock,
   Share2,
   Smartphone,
   Store,
@@ -60,6 +63,9 @@ type NavItem = {
 }
 
 const ICON_MAP: Record<string, LucideIcon> = {
+  Lock,
+  ShieldAlert,
+  ShieldQuestion,
   Activity,
   AlertTriangle,
   BarChart3,
@@ -123,6 +129,9 @@ const NAV_SECTIONS: Array<{ section: string; items: NavItem[] }> = [
       { id: "blog", label: "Blog", href: "/blog", icon: "Newspaper" },
       { id: "helpFaqs", label: "Help & FAQs", href: "/help-faqs", icon: "CircleQuestionMark" },
       { id: "accountDeletionRequests", label: "Deletion Requests", href: "/account-deletion-requests", icon: "UserX" },
+      { id: "privacyRequests", label: "Privacy Requests", href: "/privacy-requests", icon: "ShieldQuestion" },
+      { id: "dataBreaches", label: "Data Breaches", href: "/data-breaches", icon: "ShieldAlert" },
+      { id: "loginSecurity", label: "Login Security", href: "/settings/security", icon: "Lock" },
       { id: "notifications", label: "Notifications", href: "/notification-templates", icon: "Bell" },
       { id: "appReleases", label: "App Releases", href: "/app-releases", icon: "Smartphone" },
       { id: "reports", label: "Reports", href: "/reports", icon: "BarChart3" },
@@ -352,7 +361,7 @@ export function Sidebar() {
                     Operations Admin
                   </p>
                   <p className="mt-1 truncate text-xs text-slate-400">
-                    HQ scope · 2FA active
+                    HQ scope · {user?.totp_enabled ? "2FA on" : "2FA off"}
                   </p>
                 </div>
                 <div className="mt-3 flex items-center justify-between border-t border-white/5 pt-2">

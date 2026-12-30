@@ -69,7 +69,12 @@ export default function ProfilePage() {
           <div className="flex-1">
             <h3 className="font-semibold text-foreground">Security</h3>
             <p className="text-sm text-muted-foreground mt-1">Manage your account security settings.</p>
-            <div className="mt-3">
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Link href="/settings/security">
+                <Button variant="outline" size="sm">
+                  Login security
+                </Button>
+              </Link>
               <Link href="/settings">
                 <Button variant="outline" size="sm" className="gap-1.5">
                   <Key className="h-4 w-4" /> Change Password

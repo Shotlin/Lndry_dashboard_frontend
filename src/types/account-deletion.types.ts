@@ -1,4 +1,4 @@
-export type AccountDeletionStatus = "PENDING" | "APPROVED" | "REJECTED" | "COMPLETED"
+export type AccountDeletionStatus = "PENDING" | "APPROVED" | "SCHEDULED" | "REJECTED" | "COMPLETED"
 
 /** One customer "Delete Account" request, as the admin sees it. */
 export interface AccountDeletionRequest {
@@ -19,6 +19,8 @@ export interface AccountDeletionRequest {
   walletBalance: number
   /** Orders still in progress — approval is refused while this is > 0. */
   activeOrderCount: number
+  /** Why the deletion is waiting, when the server says so. */
+  blockers?: { code: string; message: string }[]
 }
 
 export type AccountDeletionCounts = Record<AccountDeletionStatus, number>

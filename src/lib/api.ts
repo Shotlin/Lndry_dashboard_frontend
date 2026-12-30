@@ -102,9 +102,12 @@ api.interceptors.response.use(
     const isAuthMe = url.includes("/auth/me")
     const isAuthLogin = url.includes("/auth/login")
 
+    // A mistyped two-step code is not an ended session.
+    const isWrongCode = code === "INVALID_CREDENTIALS" && /\/auth\/(verify-2fa|step-up|2fa\/)/.test(url)
+
     // ── 401 unauthorized ──────────────────────────────────────────────
     // Clear auth + query cache and bounce to /login.
-    if (status === 401 && !isAuthMe && !isAuthLogin && !onLoginPage) {
+    if (status === 401 && !isAuthMe && !isAuthLogin && !onLoginPage && !isWrongCode) {
       useAuthStore.getState().clearAuth()
       // Clear residual cookies left by older sessions.
       document.cookie = "auth_session=; path=/; max-age=0"

@@ -27,6 +27,8 @@ export interface AdminUser {
   role_name?: string
   permissions?: string[]
   force_password_change?: boolean
+  totp_enabled?: boolean
+  totp_required?: boolean
 }
 
 /**

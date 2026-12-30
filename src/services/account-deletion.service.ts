@@ -48,3 +48,8 @@ export async function rejectAccountDeletion(id: string, note?: string) {
   )
   return data.data
 }
+
+/** Cancel: a scheduled deletion is stopped and the account stays. */
+export async function cancelAccountDeletion(id: string) {
+  await api.post(`/admin/account-deletion-requests/${id}/cancel`)
+}

@@ -30,6 +30,7 @@ import {
   useAccountDeletionRequests,
   useApproveAccountDeletion,
   useRejectAccountDeletion,
+  useCancelAccountDeletion,
 } from "@/hooks/useAccountDeletion"
 import { useDebounce } from "@/hooks/useDebounce"
 import { usePermissions } from "@/hooks/usePermissions"
@@ -39,21 +40,23 @@ import type { AccountDeletionRequest, AccountDeletionStatus } from "@/types"
 const STATUS_VARIANT: Record<AccountDeletionStatus, "default" | "secondary" | "outline" | "destructive"> = {
   PENDING: "secondary",
   APPROVED: "default",
+  SCHEDULED: "default",
   REJECTED: "outline",
   COMPLETED: "destructive",
 }
 
 const STATUS_LABEL: Record<AccountDeletionStatus, string> = {
   PENDING: "Pending",
-  APPROVED: "Approved · in grace period",
-  REJECTED: "Rejected",
+  APPROVED: "Scheduled · can be cancelled",
+  SCHEDULED: "Scheduled · can be cancelled",
+  REJECTED: "Rejected or cancelled",
   COMPLETED: "Deleted",
 }
 
 const FILTERS: Array<{ value: AccountDeletionStatus | undefined; label: string }> = [
   { value: undefined, label: "All" },
   { value: "PENDING", label: "Pending" },
-  { value: "APPROVED", label: "Approved" },
+  { value: "APPROVED", label: "Scheduled" },
   { value: "REJECTED", label: "Rejected" },
   { value: "COMPLETED", label: "Deleted" },
 ]
@@ -100,25 +103,25 @@ function DecisionDialog({
         <DialogHeader>
           <DialogTitle>{isApprove ? "Approve account deletion?" : "Reject deletion request?"}</DialogTitle>
           <DialogDescription>
-            {request.customerName || "Customer"} · {request.customerPhone || "—"}
+            {request.customerName || "User"} · {request.customerPhone || "—"}
           </DialogDescription>
         </DialogHeader>
 
         {isApprove ? (
           <div className="space-y-3 text-sm">
             <ul className="list-disc pl-5 space-y-1 text-muted-foreground">
-              <li>The account is deactivated <strong>now</strong> and the customer is signed out everywhere.</li>
+              <li>The account is deactivated <strong>now</strong> and the user is signed out everywhere.</li>
               <li>
                 After <strong>30 days</strong> their name, phone, email, photo, addresses and devices are permanently
-                wiped. Order and payment records are kept, anonymized.
+                wiped. Order records are kept locked for one year, and invoices as long as tax law needs.
               </li>
-              <li>This cannot be undone once approved.</li>
+              <li>It can be cancelled during the 30 days, not after.</li>
             </ul>
             {request.walletBalance > 0 && (
               <div className="flex gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-amber-900">
                 <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
                 <span>
-                  This customer still has <strong>{formatINR(request.walletBalance)}</strong> in their wallet. It will
+                  This user still has <strong>{formatINR(request.walletBalance)}</strong> in their wallet. It will
                   be unreachable once the account is deleted.
                 </span>
               </div>
@@ -135,7 +138,7 @@ function DecisionDialog({
           </div>
         ) : (
           <p className="text-sm text-muted-foreground">
-            The customer&apos;s account stays active and nothing is deleted. The request is recorded as rejected.
+            The user&apos;s account stays active and nothing is deleted. The request is recorded as rejected.
           </p>
         )}
 
@@ -168,11 +171,41 @@ function DecisionDialog({
   )
 }
 
+const isScheduled = (r: AccountDeletionRequest) => r.status === "APPROVED" || r.status === "SCHEDULED"
+
+function CancelDeletionDialog({ request, onClose }: { request: AccountDeletionRequest; onClose: () => void }) {
+  const cancel = useCancelAccountDeletion()
+  return (
+    <Dialog open onOpenChange={(v) => !v && !cancel.isPending && onClose()}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>Cancel this deletion?</DialogTitle>
+          <DialogDescription>
+            {request.customerName || "User"} · {request.customerPhone || "—"}
+          </DialogDescription>
+        </DialogHeader>
+        <p className="text-sm text-muted-foreground">
+          The account is kept and the user can sign in again. Do this only when the account holder asks for it.
+        </p>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose} disabled={cancel.isPending}>
+            Keep scheduled
+          </Button>
+          <Button onClick={() => cancel.mutate(request.id, { onSuccess: onClose })} disabled={cancel.isPending}>
+            {cancel.isPending ? "Working..." : "Yes, cancel deletion"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
 function AccountDeletionContent() {
   const [status, setStatus] = useState<AccountDeletionStatus | undefined>(undefined)
   const [search, setSearch] = useState("")
   const [page, setPage] = useState(1)
   const [decision, setDecision] = useState<Decision | null>(null)
+  const [cancelling, setCancelling] = useState<AccountDeletionRequest | null>(null)
   const debouncedSearch = useDebounce(search, 400)
 
   const { data, isLoading } = useAccountDeletionRequests({
@@ -192,7 +225,7 @@ function AccountDeletionContent() {
     <div className="space-y-6">
       <PageHeader
         title="Account Deletion Requests"
-        subtitle="Customers ask to delete their account from the app. Approving deactivates it immediately and permanently wipes personal data after 30 days."
+        subtitle="Requests confirmed with an OTP are scheduled on their own and need no approval: the account is deleted after 30 days. Older requests wait here as Pending."
       />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -234,7 +267,7 @@ function AccountDeletionContent() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Customer</TableHead>
+              <TableHead>User</TableHead>
               <TableHead>Requested</TableHead>
               <TableHead>Status</TableHead>
               <TableHead className="hidden lg:table-cell">Account</TableHead>
@@ -259,7 +292,7 @@ function AccountDeletionContent() {
                   <EmptyState
                     icon={<UserX className="h-6 w-6 text-muted-foreground" />}
                     title="No deletion requests"
-                    description="Requests appear here when a customer taps Delete Account in the app"
+                    description="Requests from the apps and the website appear here"
                   />
                 </TableCell>
               </TableRow>
@@ -277,10 +310,10 @@ function AccountDeletionContent() {
                   </TableCell>
                   <TableCell className="text-sm text-muted-foreground">{formatDateTime(r.requestedAt)}</TableCell>
                   <TableCell>
-                    <Badge variant={STATUS_VARIANT[r.status]}>{STATUS_LABEL[r.status]}</Badge>
+                    <Badge variant={STATUS_VARIANT[r.status] ?? "outline"}>{STATUS_LABEL[r.status] ?? r.status}</Badge>
                   </TableCell>
                   <TableCell className="hidden lg:table-cell text-xs text-muted-foreground">
-                    {r.status === "PENDING" || r.status === "APPROVED" ? (
+                    {r.status === "PENDING" || isScheduled(r) ? (
                       <>
                         <div>Wallet: {formatINR(r.walletBalance)}</div>
                         <div className={r.activeOrderCount > 0 ? "text-destructive font-medium" : undefined}>
@@ -292,16 +325,21 @@ function AccountDeletionContent() {
                     )}
                   </TableCell>
                   <TableCell className="hidden md:table-cell text-xs text-muted-foreground">
-                    {r.status === "APPROVED" && r.scheduledDeletionAt && (
+                    {isScheduled(r) && r.scheduledDeletionAt && (
                       <div>
                         Deletes {formatDate(r.scheduledDeletionAt)}{" "}
                         <span className="font-medium">({daysUntil(r.scheduledDeletionAt)}d left)</span>
                       </div>
                     )}
+                    {r.blockers?.map((b) => (
+                      <div key={b.code} className="text-destructive">
+                        Waiting: {b.message}
+                      </div>
+                    ))}
                     {r.status === "COMPLETED" && r.completedAt && <div>Wiped {formatDate(r.completedAt)}</div>}
                     {r.reviewedAt && (
                       <div>
-                        {r.status === "REJECTED" ? "Rejected" : "Approved"} {formatDate(r.reviewedAt)}
+                        {r.status === "REJECTED" ? "Closed" : "Approved"} {formatDate(r.reviewedAt)}
                         {r.reviewedByName ? ` by ${r.reviewedByName}` : ""}
                       </div>
                     )}
@@ -309,6 +347,13 @@ function AccountDeletionContent() {
                     {!r.reviewedAt && r.status === "PENDING" && "Awaiting review"}
                   </TableCell>
                   <TableCell>
+                    {canDecide && isScheduled(r) && (
+                      <div className="flex justify-end">
+                        <Button size="sm" variant="outline" onClick={() => setCancelling(r)}>
+                          Cancel deletion
+                        </Button>
+                      </div>
+                    )}
                     {canDecide && r.status === "PENDING" && (
                       <div className="flex justify-end gap-2">
                         <Button size="sm" variant="outline" onClick={() => setDecision({ kind: "reject", request: r })}>
@@ -341,6 +386,7 @@ function AccountDeletionContent() {
         </div>
       )}
 
+      {cancelling && <CancelDeletionDialog request={cancelling} onClose={() => setCancelling(null)} />}
       <DecisionDialog key={decision?.request.id ?? "none"} decision={decision} onClose={() => setDecision(null)} />
     </div>
   )

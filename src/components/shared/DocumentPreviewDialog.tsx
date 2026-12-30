@@ -9,13 +9,20 @@ interface DocumentPreviewDialogProps {
   documentId: string | null
   title?: string
   onOpenChange: (open: boolean) => void
+  /** How to fetch the file; must be a stable function. Vendor KYC by default. */
+  load?: (documentId: string) => Promise<Blob>
 }
 
 // Replaces the old window.open(blobUrl) pattern with an in-app preview.
 // Branches on the response's actual Content-Type (which the backend already
 // sets correctly for both images and PDFs — see watermark.service.js's
 // processKycPreview) rather than guessing from a file extension.
-export function DocumentPreviewDialog({ documentId, title, onOpenChange }: DocumentPreviewDialogProps) {
+export function DocumentPreviewDialog({
+  documentId,
+  title,
+  onOpenChange,
+  load = getKycDocumentBlob,
+}: DocumentPreviewDialogProps) {
   const [url, setUrl] = useState<string | null>(null)
   const [contentType, setContentType] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
@@ -29,7 +36,7 @@ export function DocumentPreviewDialog({ documentId, title, onOpenChange }: Docum
     setIsLoading(true)
     setError(null)
 
-    getKycDocumentBlob(documentId)
+    load(documentId)
       .then((blob) => {
         if (cancelled) return
         objectUrl = URL.createObjectURL(blob)
@@ -47,7 +54,7 @@ export function DocumentPreviewDialog({ documentId, title, onOpenChange }: Docum
       cancelled = true
       if (objectUrl) URL.revokeObjectURL(objectUrl)
     }
-  }, [documentId])
+  }, [documentId, load])
 
   function handleOpenChange(open: boolean) {
     if (!open) {
